@@ -13,7 +13,7 @@ Pindou 使用 Cocos Creator 3.8.6 开发。当前试玩版有四个主题、20 �
 ## 发布
 
 - 推送与 `release/version.json` 中版本号一致的 `v*` 标签，会构建 iOS IPA 并上传 TestFlight，同时构建 Android AAB 并上传 Google Play 内测轨道。
-- Play 上传会保留一个 Production 草稿；此流程不会提交 App Store 审核，也不会把 Play 版本发布到正式轨道。
+- 双端构建成功后分别校验并上传，可以单独重试失败的上传任务。Play 仅更新内测轨道，保留既有正式轨道草稿。App Store 审核需另外提交。
 - 每次上传都必须提高 `release/version.json` 中的 `build`，且 tag 必须和 `version` 一致。
 - 在 GitHub Actions 手动运行 `release` 并设置 `dry_run=true`，可生成未签名构建产物，不会上传商店。
 

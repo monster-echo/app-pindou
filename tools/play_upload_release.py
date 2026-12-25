@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""Upload a signed AAB to Google Play: internal (completed) + production (draft).
-
-Pure API via a service-account JWT (PyJWT only, no Google client libraries).
-Flow: edits.insert -> bundles.upload -> tracks(internal completed,
-production draft) -> edits.commit -> new edit read-back to verify the bundle
-landed on both tracks. Release notes are mandatory per version and live at
-release/play-store/release-notes/<version>/<locale>.txt (en-US required,
-stems are Play language codes like en-US, zh-CN).
-
-Env: GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (the service-account JSON, verbatim).
-Exit 0 on success, 2 on any failure. production stays a draft: promoting and
-sending for review is tools/play_submit_review.py (or the console).
-"""
+"""Publish the verified Android bundle to internal testing only. Leave other tracks alone."""
 import argparse
 import json
 import os
@@ -59,6 +47,7 @@ def main() -> int:
     ap.add_argument('--package', default='tech.zhongbei.pindou')
     ap.add_argument('--aab', required=True)
     ap.add_argument('--version', required=True)
+    ap.add_argument('--build', required=True)
     args = ap.parse_args()
 
     key = json.loads(os.environ['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON'])
@@ -78,7 +67,7 @@ def main() -> int:
             return json.loads(raw) if raw else {}
 
     edit = call('POST', '/edits')['id']
-    print('edit', edit)
+    print('Internal testing edit opened')
 
     aab = pathlib.Path(args.aab).read_bytes()
     req = urllib.request.Request(f'{upload}/edits/{edit}/bundles?uploadType=media',
@@ -89,30 +78,27 @@ def main() -> int:
     code = str(bundle['versionCode'])
     print('AAB versionCode', code)
 
+    if code != args.build:
+        call('DELETE', f'/edits/{edit}')
+        raise SystemExit('Unexpected bundle version code')
     notes = load_notes(args.version)
     internal = {'name': f'{args.version} ({code}) internal',
                 'versionCodes': [code], 'status': 'completed', 'releaseNotes': notes}
-    production = {'name': f'{args.version} ({code})',
-                  'versionCodes': [code], 'status': 'draft', 'releaseNotes': notes}
     call('PUT', f'/edits/{edit}/tracks/internal',
          {'track': 'internal', 'releases': [internal]})
-    call('PUT', f'/edits/{edit}/tracks/production',
-         {'track': 'production', 'releases': [production]})
-    call('POST', f'/edits/{edit}:commit')
+    call('POST', f'/edits/{edit}:commit?changesNotSentForReview=true')
 
     # Read back on a fresh edit: commit failures discard the whole edit, so a
     # successful read is the real confirmation.
     check = call('POST', '/edits')['id']
     try:
-        for track in ('internal', 'production'):
-            tr = call('GET', f'/edits/{check}/tracks/{track}')
-            codes = [c for r in tr.get('releases', [])
-                     for c in r.get('versionCodes', [])]
-            if code not in codes:
-                raise SystemExit(f'committed bundle missing from {track} track')
+        tr = call('GET', f'/edits/{check}/tracks/internal')
+        if not any(code in r.get('versionCodes', []) and r.get('status') == 'completed'
+                   for r in tr.get('releases', [])):
+            raise SystemExit('Internal release was not confirmed')
     finally:
         call('DELETE', f'/edits/{check}')
-    print(f'Play upload verified on internal+production for versionCode {code}')
+    print(f'Play upload verified on internal for versionCode {code}')
     return 0
 
 

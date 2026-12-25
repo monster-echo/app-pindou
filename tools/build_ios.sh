@@ -17,7 +17,7 @@ STAGE="${STAGE:-ipa}"
 TEAM_ID="${TEAM_ID:-2VA9TC6SG4}"
 BUNDLE_ID="${BUNDLE_ID:-tech.zhongbei.pindou}"
 APP_NAME="${APP_NAME:-pindou}"
-DISPLAY_NAME="${DISPLAY_NAME:-趣味拼豆}"
+DISPLAY_NAME="${DISPLAY_NAME:-Pindou}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
 ASC_KEY_PATH="${ASC_KEY_PATH:-}"
 ASC_KEY_ID="${ASC_KEY_ID:-3A864HP66K}"
@@ -190,7 +190,8 @@ pb_set() {
 	/usr/libexec/PlistBuddy -c "Set :$1 $2" "$INFO_PLIST" 2>/dev/null \
 		|| /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$INFO_PLIST"
 }
-pb_set ITSAppUsesNonExemptEncryption false
+/usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" "$INFO_PLIST" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$INFO_PLIST"
 pb_set CFBundleDisplayName "$DISPLAY_NAME"
 pb_set CFBundleShortVersionString "$VERSION"
 pb_set CFBundleVersion "$BUILD"
@@ -291,7 +292,7 @@ cp "$ROOT/.tmp/appicon-out/"AppIcon*.png "$APP_BUNDLE/" 2>/dev/null || true
 
 if [[ -z "$SIGNING_IDENTITY" ]]; then
 	SIGNING_IDENTITY="$(security find-identity -v -p codesigning \
-		| awk -v team="$TEAM_ID" '/"Apple Distribution:/ && index($0, "(" team ")") { sub(/^.*"/, ""); sub(/".*$/, ""); print; exit }')"
+		| awk -v team="$TEAM_ID" '/"Apple Distribution:/ && index($0, "(" team ")") { print $2; exit }')"
 fi
 if [[ -z "$SIGNING_IDENTITY" ]]; then
 	echo "Apple Distribution signing identity for team $TEAM_ID was not found in the keychain" >&2

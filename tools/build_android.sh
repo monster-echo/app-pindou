@@ -118,6 +118,7 @@ set_prop() {
 }
 
 echo "== patch gradle.properties / manifest"
+python3 "$ROOT/tools/charm/patch-native.py"
 set_prop PROP_TARGET_SDK_VERSION "$TARGET_SDK"
 set_prop PROP_MIN_SDK_VERSION "$MIN_SDK"
 set_prop PROP_APP_ABI "$APP_ABI"
@@ -210,7 +211,6 @@ done
 echo "JAVA_HOME: ${JAVA_HOME:-<ambient>}"
 
 echo "== gradle $STAGE build"
-rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 if [[ "$STAGE" == "debug" ]]; then
 	(cd "$PROJ_DIR" && "$GRADLE" assembleDebug --no-daemon)

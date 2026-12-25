@@ -9,7 +9,7 @@ on:
       dry_run:
         description: Build debug/unsigned packages without signing or store upload
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   android:
-    name: Android AAB -> Play internal
+    name: Build Android AAB
     needs: versions
     runs-on: macos-latest
     timeout-minutes: 90
@@ -105,7 +105,7 @@ jobs:
           echo "COCOS=$COCOS" >> "$GITHUB_ENV"
 
       - name: Set up Android signing
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         env:
           KEYSTORE_B64: ${{ secrets.FLUTTER_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.FLUTTER_STORE_PASSWORD }}
@@ -126,14 +126,14 @@ jobs:
 
       - name: Build Android package
         env:
-          STAGE: ${{ inputs.dry_run && 'debug' || 'release' }}
+          STAGE: ${{ github.event_name != 'push' && 'debug' || 'release' }}
           TARGET_SDK: ${{ env.ANDROID_TARGET_SDK_VERSION }}
           COMPILE_SDK: ${{ env.ANDROID_COMPILE_SDK_VERSION }}
           GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: bash tools/build_android.sh
 
       - name: Stage signed AAB
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -141,7 +141,7 @@ jobs:
           (cd dist && shasum -a 256 "pindou-$VERSION+$BUILD.aab" > "pindou-$VERSION+$BUILD.aab.sha256")
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         with:
           name: android-release
           path: |
@@ -151,36 +151,19 @@ jobs:
           retention-days: 14
 
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.dry_run }}
+        if: ${{ github.event_name != 'push' }}
         with:
           name: android-debug
           path: export/android/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload to Google Play (internal track)
-        if: ${{ !inputs.dry_run }}
-        env:
-          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]]; then
-            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured"
-            exit 1
-          fi
-          python3 -m pip install --quiet --break-system-packages 'PyJWT[crypto]' \
-            || python3 -m pip install --quiet 'PyJWT[crypto]'
-          python3 tools/play_upload_release.py \
-            --package tech.zhongbei.pindou \
-            --aab "dist/pindou-$VERSION+$BUILD.aab" \
-            --version "$VERSION"
-
       - name: Remove signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/pindou-release.jks"
 
   ios:
-    name: iOS IPA -> TestFlight
+    name: Build iOS IPA
     needs: versions
     runs-on: macos-latest
     timeout-minutes: 120
@@ -229,7 +212,7 @@ jobs:
           echo "COCOS=$COCOS" >> "$GITHUB_ENV"
 
       - name: Import Apple distribution signing
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         env:
           CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
           CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
@@ -257,7 +240,7 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN"
 
       - name: Write the ASC API key (provisioning + altool)
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         run: |
           set -euo pipefail
           if [[ -z "$APPSTORE_KEY_ID" || -z "$APPSTORE_ISSUER" || -z "$APPSTORE_PRIVATE_KEY" ]]; then
@@ -278,11 +261,11 @@ jobs:
 
       - name: Build (Cocos CLI -> Xcode -> IPA)
         env:
-          STAGE: ${{ inputs.dry_run && 'sim' || 'ipa' }}
+          STAGE: ${{ github.event_name != 'push' && 'sim' || 'ipa' }}
         run: bash tools/build_ios.sh
 
       - name: Stage artifact
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -290,7 +273,7 @@ jobs:
           (cd dist && shasum -a 256 "pindou-$VERSION+$BUILD.ipa" > "pindou-$VERSION+$BUILD.ipa.sha256")
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.event_name == 'push' }}
         with:
           name: ios-release
           path: |
@@ -299,32 +282,82 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload to TestFlight
-        if: ${{ !inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          test -f "$HOME/.appstoreconnect/private_keys/AuthKey_$APPSTORE_KEY_ID.p8"
-          xcrun altool --upload-app --type ios \
-            --file "dist/pindou-$VERSION+$BUILD.ipa" \
-            --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER" --output-format json
-
-      - name: Attach What's New to the App Store version
-        if: ${{ !inputs.dry_run }}
-        run: |
-          python3 -m pip install --quiet --break-system-packages 'PyJWT[crypto]' \
-            || python3 -m pip install --quiet --user 'PyJWT[crypto]'
-          python3 tools/asc_set_whatsnew.py --bundle tech.zhongbei.pindou --version "$VERSION"
-
-      - name: Verify Apple processing
-        if: ${{ !inputs.dry_run }}
-        run: |
-          python3 -m pip install --quiet --break-system-packages 'PyJWT[crypto]' \
-            || python3 -m pip install --quiet --user 'PyJWT[crypto]'
-          python3 tools/asc_verify_build.py --bundle tech.zhongbei.pindou --build "$BUILD"
-
       - name: Remove signing material
         if: ${{ always() }}
         run: |
           security delete-keychain "$RUNNER_TEMP/mobile-signing.keychain-db" >/dev/null 2>&1 || true
           rm -f "$RUNNER_TEMP/distribution.p12" \
             "$HOME/.appstoreconnect/private_keys/AuthKey_$APPSTORE_KEY_ID.p8"
+
+  play:
+    name: Upload Play internal
+    needs: [versions, android, ios]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ needs.versions.outputs.version }}
+      BUILD: ${{ needs.versions.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: dist
+      - name: Verify artifact
+        run: cd dist && shasum -a 256 -c "pindou-$VERSION+$BUILD.aab.sha256"
+      - name: Upload to Google Play (internal track)
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured"
+            exit 1
+          fi
+          python3 -m pip install --quiet --break-system-packages 'PyJWT[crypto]' \
+            || python3 -m pip install --quiet 'PyJWT[crypto]'
+          python3 tools/play_upload_release.py \
+            --package tech.zhongbei.pindou \
+            --aab "dist/pindou-$VERSION+$BUILD.aab" \
+            --version "$VERSION" --build "$BUILD"
+
+
+  testflight:
+    name: Upload TestFlight
+    needs: [versions, android, ios]
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ needs.versions.outputs.version }}
+      BUILD: ${{ needs.versions.outputs.build }}
+      APPSTORE_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      APPSTORE_ISSUER: ${{ secrets.ASC_KEY_ISSUER_ID }}
+      APPSTORE_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-release
+          path: dist
+      - name: Verify artifact
+        run: cd dist && shasum -a 256 -c "pindou-$VERSION+$BUILD.ipa.sha256"
+      - name: Upload to TestFlight
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$APPSTORE_PRIVATE_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_$APPSTORE_KEY_ID.p8"
+          xcrun altool --upload-app --type ios \
+            --file "dist/pindou-$VERSION+$BUILD.ipa" \
+            --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER" --output-format json
+
+      - name: Verify Apple processing
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages 'PyJWT[crypto]' \
+            || python3 -m pip install --quiet --user 'PyJWT[crypto]'
+          python3 tools/asc_verify_build.py --bundle tech.zhongbei.pindou --build "$BUILD"
