@@ -1,4 +1,5 @@
 import { Label, sys, UITransform } from 'cc';
+import { RewardVideo } from './RewardVideo';
 import { Profile } from '../charm/Progress';
 import { Table, ink } from './Table';
 import { book } from './BookWords';
@@ -30,9 +31,20 @@ export function preferences(
         l.verticalAlign = Label.VerticalAlign.TOP;
         l.enableWrapText = true;
         l.lineHeight = 45;
-        t.text(address, 375, 1030, 34, '247E71');
-        t.hit('Email', 375, 1030, 510, 90, write);
-        t.button('Contact', book.write[lang], 375, 1240, 400, 102, '73D9BB', write);
+        const suffix = ['', '-zh-Hans', '-ja', '-ko'][lang] || '';
+        const url = 'https://auth.zhongbei.tech/legal/pindou/' + (page === 'feedback' ? 'support' : page) + suffix;
+        const video = new RewardVideo();
+        const options = page === 'privacy' && video.needsOptions();
+        const label = options ? book.options[lang] : address;
+        t.text(label, 375, 1030, 34, '247E71');
+        t.hit(options ? 'PrivacyOptions' : 'Email', 375, 1030, 510, 90, options ? () => video.options() : write);
+        if (page === 'feedback') {
+            t.text(book.support[lang], 375, 900, 32, '247E71');
+            t.hit('Support', 375, 900, 510, 90, () => sys.openURL(url));
+            t.button('Contact', book.write[lang], 375, 1240, 400, 102, '73D9BB', write);
+        } else {
+            t.button('ReadOnline', book.full[lang], 375, 1240, 480, 102, '73D9BB', () => sys.openURL(url));
+        }
         return;
     }
     pageHeader(t, word('settings', lang), () => show('home'));

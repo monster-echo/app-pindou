@@ -7,6 +7,7 @@ COCOS_ENGINE_PATH = COCOS_ENGINE_PATH.replace("\\", "/")
 
 buildDir = "${RES_PATH}/proj/build/${project.name ==~ /^[_a-zA-Z0-9-]+$/ ? project.name : 'CocosGame'}"
 android {
+    buildFeatures { buildConfig true }
     packaging { jniLibs { useLegacyPackaging = false } }
     compileSdkVersion PROP_COMPILE_SDK_VERSION.toInteger()
     buildToolsVersion PROP_BUILD_TOOLS_VERSION
@@ -21,9 +22,11 @@ android {
 
     defaultConfig {
         applicationId APPLICATION_ID
+        manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+        buildConfigField 'String', 'REWARD_ID', '"ca-app-pub-3940256099942544/5224354917"'
         minSdkVersion PROP_MIN_SDK_VERSION
         targetSdkVersion PROP_TARGET_SDK_VERSION
-        versionCode 13
+        versionCode 14
         versionName "1.3.0"
 
         externalNativeBuild {
@@ -69,6 +72,8 @@ android {
 
     buildTypes {
         release {
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-2271052258925299~1209029400']
+            buildConfigField 'String', 'REWARD_ID', '"ca-app-pub-2271052258925299/7165268944"'
             debuggable false
             jniDebuggable false
             renderscriptDebuggable false
@@ -95,6 +100,8 @@ android {
         // Local optimized test build. Never use the store identity or signing key.
         preview {
             initWith release
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'REWARD_ID', '"ca-app-pub-3940256099942544/5224354917"'
             matchingFallbacks = ['release']
             applicationIdSuffix ".charmtest"
             versionNameSuffix "-preview"
@@ -116,24 +123,12 @@ dependencies {
     implementation fileTree(dir: '../libs', include: ['*.jar','*.aar'])
     implementation fileTree(dir: 'libs', include: ['*.jar','*.aar'])
     implementation fileTree(dir: "${COCOS_ENGINE_PATH}/cocos/platform/android/java/libs", include: ['*.jar'])
+    implementation 'com.google.android.gms:play-services-ads:24.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     implementation project(':libservice')
     implementation project(':libcocos')
     if (Boolean.parseBoolean(PROP_ENABLE_INPUTSDK)) {
         implementation 'com.google.android.libraries.play.games:inputmapping:1.1.0-beta'
         implementation "org.jetbrains.kotlin:kotlin-stdlib:1.4.10"
     }
-}
-
-// The sample app ID and SDK stay out of release artifacts.
-android.sourceSets.preview {
-    java.srcDir 'video-test/java'
-    manifest.srcFile 'video-test/AndroidManifest.xml'
-}
-android.sourceSets.debug {
-    java.srcDir 'video-test/java'
-    manifest.srcFile 'video-test/AndroidManifest.xml'
-}
-dependencies {
-    debugImplementation 'com.google.android.gms:play-services-ads:24.4.0'
-    previewImplementation 'com.google.android.gms:play-services-ads:24.4.0'
 }

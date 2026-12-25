@@ -237,7 +237,3 @@
 }
 
 @end
-
-#if TARGET_OS_SIMULATOR && __has_include(<GoogleMobileAds/GoogleMobileAds.h>)
-#import "CharmVideo.inc"
-#endif

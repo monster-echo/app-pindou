@@ -24,11 +24,14 @@ export const book = {
         'ステージと機種をお知らせください。',
         '스테이지와 기종을 함께 알려 주세요.',
     ],
+    full: ['Read full text', '阅读完整条款', '全文を読む', '전문 보기'],
+    support: ['Support center', '支持中心', 'サポート', '고객 지원'],
+    options: ['Privacy options', '隐私选项', 'プライバシー設定', '개인정보 옵션'],
     privacyBody: [
-        'Your progress, collection and preferences are stored on this device. There is no sign-in, photo import or cloud backup. Clearing app data erases these records.\n\nIf you email us, we use your address and what you send to answer you. Only include details needed for help.\n\nTest builds with Google Mobile Ads may request an ad before you watch. Google may process IP address, device IDs, interactions and diagnostics. Watching is optional. Contact us about your data below.',
-        '游戏进度、挂件和设置保存在本机。无需登录，不读取相册，也不上传云存档。清除应用数据会删除本机记录。\n\n如你主动发送反馈，我们会使用你的邮箱地址和来信内容回复问题。请只提供排查所需的信息。\n\n接入 Google 移动广告的测试版可能提前请求广告。Google 可能处理 IP 地址、设备标识、互动及诊断信息。是否观看由你决定。有关数据的问题可通过下方邮箱联系。',
-        '進行状況、コレクション、設定は端末に保存されます。ログイン、写真の読込、クラウド保存はありません。データを消すと記録は失われます。\n\nメールでのお問い合わせにはアドレスと本文を返信のために利用します。必要な情報のみお送りください。\n\n広告付きテスト版は広告を先読みする場合があります。Google は IP アドレス、端末識別子、操作情報や診断情報を処理する場合があります。視聴は任意です。',
-        '진행 상황, 컬렉션과 설정은 기기에 저장됩니다. 로그인, 사진 불러오기 및 클라우드 저장 기능이 없습니다. 앱 데이터를 지우면 기록이 사라집니다.\n\n문의 시 답변을 위해 이메일 주소와 내용을 사용합니다. 필요한 정보만 보내 주세요.\n\n광고 테스트 버전은 광고를 미리 불러올 수 있습니다. Google에서 IP 주소, 기기 식별자, 상호작용과 진단 정보를 처리할 수 있습니다. 시청은 선택 사항입니다.',
+        'Your progress, collection and preferences are stored on this device. There is no sign-in, photo import or cloud backup. Clearing app data erases these records.\n\nIf you email us, we use your address and what you send to answer you. Only include details needed for help.\n\nGoogle AdMob may preload videos when allowed. Google may process IP address, device IDs, interactions and diagnostics. Watching is optional. Contact us about your data below.',
+        '游戏进度、挂件和设置保存在本机。无需登录，不读取相册，也不上传云存档。清除应用数据会删除本机记录。\n\n如你主动发送反馈，我们会使用你的邮箱地址和来信内容回复问题。请只提供排查所需的信息。\n\n获准请求广告后，Google AdMob 可能预加载视频。Google 可能处理 IP 地址、设备标识、互动及诊断信息。是否观看由你决定。有关数据的问题可通过下方邮箱联系。',
+        '進行状況、コレクション、設定は端末に保存されます。ログイン、写真の読込、クラウド保存はありません。データを消すと記録は失われます。\n\nメールでのお問い合わせにはアドレスと本文を返信のために利用します。必要な情報のみお送りください。\n\nGoogle AdMob は許可後に広告を先読みする場合があります。Google は IP アドレス、端末識別子、操作情報や診断情報を処理する場合があります。視聴は任意です。',
+        '진행 상황, 컬렉션과 설정은 기기에 저장됩니다. 로그인, 사진 불러오기 및 클라우드 저장 기능이 없습니다. 앱 데이터를 지우면 기록이 사라집니다.\n\n문의 시 답변을 위해 이메일 주소와 내용을 사용합니다. 필요한 정보만 보내 주세요.\n\nGoogle AdMob은 허용된 경우 광고를 미리 불러올 수 있습니다. Google에서 IP 주소, 기기 식별자, 상호작용과 진단 정보를 처리할 수 있습니다. 시청은 선택 사항입니다.',
     ],
     termsBody: [
         'Pindou is a free puzzle game for personal use. You can play and restart without paying. Charms have no cash value and cannot be traded.\n\nWhen a video is available, you may watch it to replace a blocked hand once per game. A reward is granted only on confirmation. It keeps your board and progress.\n\nKeep your local data safe. Uninstalling may erase progress. Do not disrupt the service or redistribute the game assets without permission. Contact us for help.',

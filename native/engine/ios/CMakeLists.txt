@@ -62,6 +62,9 @@ endif()
 set(EXECUTABLE_NAME ${APP_NAME}-mobile)
 
 cc_ios_before_target(${EXECUTABLE_NAME})
+list(APPEND CC_ALL_SOURCES "${CC_PROJECT_DIR}/AdMobBridge.mm")
+list(REMOVE_DUPLICATES CC_ALL_SOURCES)
+set_source_files_properties("${CC_PROJECT_DIR}/AdMobBridge.mm" PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 add_executable(${EXECUTABLE_NAME} ${CC_ALL_SOURCES})
 cc_ios_after_target(${EXECUTABLE_NAME})
 
@@ -72,3 +75,10 @@ if(CMAKE_OSX_SYSROOT MATCHES "iphonesimulator")
         "XCODE_ATTRIBUTE_VALID_ARCHS[sdk=iphonesimulator*]" "arm64"
     )
 endif()
+
+# Mirror the SDK unit selection in AdMobBridge.mm.
+set_target_properties(${EXECUTABLE_NAME} PROPERTIES
+    XCODE_ATTRIBUTE_PINDOU_ADS_APP "ca-app-pub-2271052258925299~1107415061"
+    "XCODE_ATTRIBUTE_PINDOU_ADS_APP[config=Debug]" "ca-app-pub-3940256099942544~1458002511"
+    "XCODE_ATTRIBUTE_PINDOU_ADS_APP[sdk=iphonesimulator*]" "ca-app-pub-3940256099942544~1458002511"
+)

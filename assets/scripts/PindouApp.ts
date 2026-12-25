@@ -16,6 +16,7 @@ import {
     Label,
     Node,
 } from 'cc';
+import { RewardVideo } from './view/RewardVideo';
 import { Feedback } from './view/Feedback';
 import { Level } from './charm/Rules';
 import { Progress } from './charm/Progress';
@@ -70,6 +71,7 @@ export class PindouApp extends Component {
             this.table.addAtlas(shopImage, shop);
             this.resize();
             this.show('home');
+            this.scheduleOnce(() => new RewardVideo().consent(), 0.25);
             this.schedule(() => this.workshop?.pollVideo(), 0.35);
             view.on('canvas-resize', this.queueLayout, this);
             this.queueLayout();

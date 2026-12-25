@@ -138,6 +138,9 @@ echo "project: $XCODEPROJ"
 SCHEME="$(xcodebuild -list -json -project "$XCODEPROJ" \
 	| python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])')"
 echo "scheme: $SCHEME"
+cp "$ROOT/tools/charm/Podfile" "$PROJ_DIR/Podfile"
+(cd "$PROJ_DIR" && pod install)
+WORKSPACE="$PROJ_DIR/Pindou.xcworkspace"
 
 if [[ "$STAGE" == "xcode" ]]; then
 	echo "STAGE=xcode: Xcode project ready at $PROJ_DIR (no compile attempted)."
@@ -146,7 +149,7 @@ fi
 
 if [[ "$STAGE" == "sim" ]]; then
 	echo "== unsigned device compile (CI dry run)"
-	xcodebuild -project "$XCODEPROJ" -scheme "$SCHEME" -configuration Release \
+	xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
 		-sdk iphoneos -destination 'generic/platform=iOS' ARCHS=arm64 \
 		IPHONEOS_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
 		OTHER_CPLUSPLUSFLAGS="$IOS_EXTRA_CXXFLAGS" \
@@ -173,7 +176,7 @@ SIGNING_ARGS=(
 	CODE_SIGN_IDENTITY="Apple Development"
 )
 rm -rf "$ARCHIVE"
-xcodebuild -project "$XCODEPROJ" -scheme "$SCHEME" \
+xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
 	-configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
 	-archivePath "$ARCHIVE" \
 	"${SIGNING_ARGS[@]}" \

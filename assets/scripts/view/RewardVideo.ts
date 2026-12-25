@@ -1,6 +1,6 @@
 import { native, sys } from 'cc';
 
-// Only test-enabled native targets contain these bridges. No web reward fallback.
+// Native SDKs own consent and video receipts. The web build never issues a reward.
 export class RewardVideo {
     private enabled = false;
     private call(op: string, token = ''): string {
@@ -18,6 +18,15 @@ export class RewardVideo {
                 return native.reflection.callStaticMethod('CharmVideo', 'perform:token:', op, token);
         } catch {}
         return '';
+    }
+    consent() {
+        this.call('consent');
+    }
+    needsOptions() {
+        return this.call('optionsRequired') === 'yes';
+    }
+    options() {
+        this.call('options');
     }
     load() {
         this.enabled = this.call('load') === 'ok';
