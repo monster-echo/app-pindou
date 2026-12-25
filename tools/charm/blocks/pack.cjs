@@ -2,7 +2,7 @@
 const sharp = require('sharp'),
     fs = require('fs');
 const dest = 'assets/resources/charm/',
-    art = 'docs/BeadBlocks-v1/';
+    art = 'tools/charm/materials/atlas-sources/';
 const frames = {},
     sprites = [];
 const scale = 2.72;

@@ -1,8 +1,8 @@
 // Sprite cuts from the approved pegboard and the matching tube reference.
 // Place in the empty strips of the existing atlas. Keep the 05 UVs unchanged.
 module.exports = async function tubeFrames(add, crop, trim) {
-    const tubes = 'docs/CharmArcade-v3/09-sort.jpg';
-    const board = 'docs/CharmArcade-v4/01-cat.jpg';
+    const tubes = 'tools/charm/materials/atlas-sources/09-sort.jpg';
+    const board = 'tools/charm/materials/atlas-sources/01-cat.jpg';
     await add('pixel', crop(board, 306, 154, 6, 6));
     // Isolate only the near edge of the elliptical lip from the same glass cut.
     await add(

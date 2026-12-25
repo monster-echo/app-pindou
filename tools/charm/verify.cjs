@@ -66,7 +66,7 @@ assert(!s.route(play(twenty, '+A A左')));
 assert(s.route(play(twenty, '+A A右')));
 assert.throws(() => check({ ...ten, lanes: ['金', '粉', '棕'] }));
 console.table(report);
-fs.writeFileSync('docs/CharmArcade-v2/solver.json', JSON.stringify(report, null, 2) + '\n');
+fs.writeFileSync('.tmp/rules/solver.json', JSON.stringify(report, null, 2) + '\n');
 const { Run } = require('../../.tmp/rules/Run'),
     { Progress } = require('../../.tmp/rules/Progress'),
     { pattern } = require('../../.tmp/rules/Pattern');

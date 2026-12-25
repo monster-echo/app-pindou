@@ -1,6 +1,6 @@
 # 拼豆工坊 08 · 试玩验收
 
-用户确认“确认这五张，继续实现”。图鉴、设置、可复活、无视频、连击五个界面沿用 [07 的玩具工坊](../BeadBlocks-v1/README.md)。[Google Flow 项目](https://flow.google.com/u/1/project/c888f57f-ecc2-4a40-b594-1bc06bc8e0c2) 使用 Nano Banana 3 生成 2K 竖稿。下表记录每张图的创作要求摘要，原稿放在本文同级目录。
+用户确认“确认这五张，继续实现”。图鉴、设置、可复活、无视频、连击五个界面沿用玩具工坊主题。[Google Flow 项目](https://flow.google.com/u/1/project/c888f57f-ecc2-4a40-b594-1bc06bc8e0c2) 使用 Nano Banana 3 生成 2K 竖稿。下表记录每张图的创作要求摘要，原稿放在本文同级目录。
 
 | 稿件 | 设计要求摘要 | 游戏截图 |
 |---|---|---|
@@ -12,6 +12,12 @@
 | [charms.jpg](https://flow.google.com/u/1/project/c888f57f-ecc2-4a40-b594-1bc06bc8e0c2/edit/9ee9eab8-0e90-4eb5-a963-7940d1c80e02) | 追加三套各五款、轮廓分明的背包挂件 | [甜点工坊](playtest/complete1.png) · [海风小镇](playtest/complete2.png) · [森林伙伴](playtest/complete3.png) · [星空奇旅](playtest/complete4.png) |
 
 画面为 Cocos 运行截图。图鉴使用测试进度，视频界面通过浏览器隔离回调覆盖。工具从原稿拆出可拉伸边框、按钮和图标，78 帧坐标及九宫格数据见 assets/resources/charm/atelier.json。立绘由关卡色表生成。页面文字、进度、拼豆和按钮状态由程序驱动。原始 JPG、截图及音效源文件均不进入游戏包。
+
+## 构建素材
+
+[图集源图](../../tools/charm/materials/atlas-sources/)保留打包脚本实际使用的十张原稿。[工坊项目](https://flow.google.com/project/51a1b6ef-9388-4b3b-8c7d-dce9effd9534)提供首页、关卡底板、橱窗及玻璃管素材。方块项目的 01-ready、04-bunny、resumed、revive 分别对应导出标识 727ab065、ffacaa8b、2261c8d7、848d33bf。旧版 revive 图只提供按钮、面板及视频图标切片，复活行为以当前规则为准。
+
+Sound 原创配乐 Atelier 使用约 33.103 秒循环，接缝交叉淡化 0.55 秒。消行声取自原始塑料豆落盘录音中从 0.83 秒起的 440 毫秒。音乐、音效生成与剪辑记录保存在本机 `.local/atelier` 和 `.local/bead-blocks`，发布前需复核素材授权。
 
 ## 规则及反馈
 

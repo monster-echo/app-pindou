@@ -2,8 +2,8 @@
 const sharp = require('sharp'),
     fs = require('fs');
 const dir = 'assets/resources/charm/',
-    home = 'docs/CharmArcade-v1/01-home.jpg',
-    level = 'docs/CharmArcade-v1/02-level1.jpg';
+    home = 'tools/charm/materials/atlas-sources/01-home.jpg',
+    level = 'tools/charm/materials/atlas-sources/02-level1.jpg';
 const rects = {},
     items = [];
 let x = 3,
@@ -51,7 +51,7 @@ async function pack() {
     await add('settings', crop(home, 201, 1, 230, 22));
     await add('wallL', crop(home, 0, 457, 109, 472));
     await add('wallR', crop(home, 647, 457, 109, 472));
-    await add('diner', crop('docs/CharmArcade-v1/08-diner.jpg', 954, 458, 343, 148));
+    await add('diner', crop('tools/charm/materials/atlas-sources/08-diner.jpg', 954, 458, 343, 148));
     await add('shelf', crop(home, 0, 929, 756, 75));
     await add('tile', crop(home, 0, 1301, 756, 42));
     await add('mint', crop(home, 2, 993, 70, 72));
@@ -64,7 +64,7 @@ async function pack() {
     await add('iron', sharp('tools/charm/materials/iron_sprite.png').resize(260, 260));
     await add(
         'bead',
-        await trim(crop('docs/CharmArcade-v2/10-buns.jpg', 355, 1020, 46, 48), (x, y) =>
+        await trim(crop('tools/charm/materials/atlas-sources/10-buns.jpg', 355, 1020, 46, 48), (x, y) =>
             circle(21.7)(x, y + 1),
         ),
     );
@@ -147,7 +147,7 @@ async function pack() {
     const end = y + row + 3;
     x = 766;
     y = 137;
-    const clear = await crop('docs/CharmArcade-v4/01-cat.jpg', 74, 282, 17, 17).png().toBuffer();
+    const clear = await crop('tools/charm/materials/atlas-sources/01-cat.jpg', 74, 282, 17, 17).png().toBuffer();
     await add(
         'clearBoard',
         sharp({ create: { width: 340, height: 340, channels: 4, background: '#dfdfd3' } }).composite(
@@ -162,7 +162,7 @@ async function pack() {
     await add(
         'glass',
         await trim(
-            crop('docs/CharmArcade-v3/09-sort.jpg', 509, 803, 140, 344),
+            crop('tools/charm/materials/atlas-sources/09-sort.jpg', 509, 803, 140, 344),
             (x, y) => Math.min((70 - Math.abs(x)) / 14, (172 - Math.abs(y)) / 10) - 0.5,
         ),
     );
