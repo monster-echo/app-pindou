@@ -48,7 +48,7 @@ jobs:
   android:
     name: Build Android AAB
     needs: versions
-    runs-on: macos-latest
+    runs-on: self-hosted
     timeout-minutes: 90
     env:
       VERSION: ${{ needs.versions.outputs.version }}
@@ -165,7 +165,7 @@ jobs:
   ios:
     name: Build iOS IPA
     needs: versions
-    runs-on: macos-latest
+    runs-on: self-hosted
     timeout-minutes: 120
     env:
       VERSION: ${{ needs.versions.outputs.version }}
@@ -328,7 +328,7 @@ jobs:
     name: Upload TestFlight
     needs: [versions, android, ios]
     if: github.event_name == 'push'
-    runs-on: macos-latest
+    runs-on: self-hosted
     timeout-minutes: 40
     env:
       VERSION: ${{ needs.versions.outputs.version }}
