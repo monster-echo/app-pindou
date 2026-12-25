@@ -92,6 +92,14 @@ android {
 
         }
 
+        // Local optimized test build. Never use the store identity or signing key.
+        preview {
+            initWith release
+            matchingFallbacks = ['release']
+            applicationIdSuffix ".charmtest"
+            versionNameSuffix "-preview"
+            signingConfig signingConfigs.debug
+        }
         debug {
             applicationIdSuffix ".charmtest"
             versionNameSuffix "-charm"
@@ -117,10 +125,15 @@ dependencies {
 }
 
 // The sample app ID and SDK stay out of release artifacts.
+android.sourceSets.preview {
+    java.srcDir 'video-test/java'
+    manifest.srcFile 'video-test/AndroidManifest.xml'
+}
 android.sourceSets.debug {
     java.srcDir 'video-test/java'
     manifest.srcFile 'video-test/AndroidManifest.xml'
 }
 dependencies {
     debugImplementation 'com.google.android.gms:play-services-ads:24.4.0'
+    previewImplementation 'com.google.android.gms:play-services-ads:24.4.0'
 }

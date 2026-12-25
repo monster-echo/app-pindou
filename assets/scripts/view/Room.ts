@@ -1,3 +1,5 @@
+import { showcase } from './Showcase';
+import { preferences } from './Preferences';
 import { sys, Node, tween, Tween } from 'cc';
 import { Table, ink, milk, aqua } from './Table';
 import { Level } from '../charm/Rules';
@@ -98,6 +100,12 @@ export class Room {
         change: () => void,
     ) {
         const t = this.t;
+        if (this.list[0].blocks !== undefined && page !== 'display') {
+            if (page === 'album' || page === 'levels')
+                showcase(t, this.list, this.p, page === 'album', group, go, show);
+            else preferences(t, this.p, page, show, change);
+            return;
+        }
         if (page === 'display') {
             this.room();
             t.sprite('rail', 375, 514, 546, 23);
@@ -189,7 +197,9 @@ export class Room {
         const album = page === 'album';
         const pages = Math.ceil(this.list.length / 5),
             inGroup = Math.min(5, this.list.length - group * 5);
-        const section = this.label(this.list[0].blocks !== undefined ? 'collection' : group === 3 ? 'garden' : 'diner');
+        const section = this.label(
+            this.list[0].blocks !== undefined ? 'collection' : group === 3 ? 'garden' : 'diner',
+        );
         if (album && this.p.completed >= (group + 1) * 5)
             t.button('Display', section + '   ›', 375, 254, 448, 84, aqua, () => show('display', group));
         else

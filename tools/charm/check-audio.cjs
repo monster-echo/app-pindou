@@ -3,6 +3,11 @@ const fs = require('node:fs'),
     assert = require('node:assert/strict');
 const files = [
     'atelier',
+    'combo2',
+    'combo3',
+    'clasp',
+    'stuck',
+    'revive',
     'take',
     'tap',
     'clink',

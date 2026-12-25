@@ -1,4 +1,7 @@
 const words = {
+    noVideo: ['No video available', '暂无可用视频', '動画を利用できません', '이용 가능한 영상이 없어요'],
+    used: ['Revive already used', '本局已复活过', '復活は使用済みです', '이미 부활했어요'],
+    returnHome: ['Back home', '返回首页', 'ホームへ', '홈으로'],
     out: ['No moves left', '无处可放', '置ける場所がありません', '놓을 곳이 없어요'],
     startOver: ['Restart', '重新开始', '最初から', '다시 시작'],
     keep: [

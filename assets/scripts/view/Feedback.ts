@@ -2,6 +2,11 @@ import { AudioClip, AudioSource, native, Node, resources, sys } from 'cc';
 import { Profile } from '../charm/Progress';
 
 const levels = {
+    combo2: 0.4,
+    combo3: 0.46,
+    clasp: 0.54,
+    stuck: 0.61,
+    revive: 0.68,
     tap: 0.38,
     take: 0.31,
     land1: 0.56,
@@ -94,7 +99,8 @@ export class Feedback {
                     '(Ljava/lang/String;)V',
                     kind,
                 );
-            else if (sys.os === sys.OS.IOS) native.reflection.callStaticMethod('AppDelegate', 'impact:', kind);
+            else if (sys.os === sys.OS.IOS)
+                native.reflection.callStaticMethod('AppDelegate', 'impact:', kind);
         } catch {
             /* Optional on devices without a feedback engine. */
         }

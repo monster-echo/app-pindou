@@ -9,7 +9,7 @@ import com.cocos.lib.GlobalObject;
 import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.rewarded.*;
 
-// Debug source set only. The official sample placement never serves production inventory.
+// Debug and preview source sets only. The official sample placement never serves production inventory.
 public final class CharmVideo {
     private static final String UNIT = "ca-app-pub-3940256099942544/5224354917";
     private static final Handler main = new Handler(Looper.getMainLooper());

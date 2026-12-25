@@ -20,15 +20,23 @@ const legal = (b) =>
     );
 function play(index, seed) {
     const l = levels[index],
-        b = new Blocks(index, pattern(l).length, undefined, seed);
+        b = new Blocks(
+            index,
+            pattern(l)
+                .map((c) => c.color)
+                .join(''),
+            undefined,
+            seed,
+        );
     assert.equal(b.state.grid.length, 64);
     const before = JSON.stringify(b.state);
-    assert.equal(b.drop(1, 0), null);
+    assert.equal(b.drop(1, 64), null);
     assert.equal(JSON.stringify(b.state), before);
     const m = b.drop(b.hint.slot, b.hint.at);
-    assert.equal(m.lines, [1, 1, 2, 2, 3][index]);
-    assert.equal(m.removed.length, [8, 8, 16, 15, 24][index]);
-    assert.equal(m.gain, [40, 40, 100, 100, 180][index]);
+    assert.equal(m.lines, [1, 1, 2, 2, 3][index % 5]);
+    assert.equal(m.removed.length, [8, 8, 16, 15, 24][index % 5]);
+    assert(m.gain > 0 && m.gain <= [40, 40, 100, 100, 180][index % 5]);
+    assert.equal(m.streak, 1);
     assert.equal(b.state.hand[b.hint.slot], null);
     if (index === 0) assert.equal(m.board.slice(32, 40), '........');
     for (let i = 0; i < 160 && !b.complete && !b.stuck; i++) {
@@ -51,6 +59,16 @@ function play(index, seed) {
             occupied + match.placed.length - match.removed.length,
         );
         assert(b.state.filled <= b.goal);
+        assert.equal(
+            Object.values(b.counts()).reduce((a, n) => a + n, 0),
+            b.state.filled,
+        );
+        assert(
+            match.parcels.every(
+                ({ color, start, count }) => start + count <= b.design.split(color).length - 1,
+            ),
+        );
+        if (b.complete) assert(b.palette.every((c) => b.counts()[c] === b.design.split(c).length - 1));
     }
     return b;
 }
@@ -67,7 +85,7 @@ for (const l of levels) {
             assert(!b.revive());
         }
     }
-    assert(wins.length > 0, l.name);
+    assert(wins.length >= 8, l.name);
     console.log(
         l.name,
         'no video, greedy clears',
@@ -77,9 +95,21 @@ for (const l of levels) {
         Math.max(...wins),
     );
 }
+const combo = new Blocks(0, 'R'.repeat(150) + 'T'.repeat(150));
+combo.state.grid = 'RRRRRRR.TTTTTTT.RRRRRRR.' + '.'.repeat(40);
+combo.state.hand = ['R', 'T', 'R'].map((color) => ({ shape: 0, color }));
+for (let i = 0; i < 3; i++) {
+    assert.equal(combo.drop(i, 7 + 8 * i).streak, i + 1);
+    assert.equal(combo.drop(i, 64), null);
+    assert.equal(combo.state.streak, i + 1);
+}
+assert.deepEqual(combo.counts(), { R: 80, T: 40 });
+const resumed = new Blocks(0, combo.design, combo.state);
+assert.equal(resumed.state.streak, 3);
+assert.equal(resumed.drop(0, 0).streak, 0);
 const bad = { shape: 5, color: 'T' };
 const dead = {
-    grid: 'R.T.P.Y..T.Y.P.R'.repeat(4),
+    grid: 'R.T.P.O..T.O.P.R'.repeat(4),
     filled: 280,
     hand: [null, bad, bad],
     moves: 22,
@@ -88,6 +118,14 @@ const dead = {
 };
 const snapshot = { blocks: dead, heat: [], peel: 0, turns: [] };
 const level = levels[0];
+const legacy = { ...dead, grid: dead.grid.replaceAll('O', 'Y'), hand: [null, bad, { shape: 5, color: 'Y' }] };
+const upgraded = new Run(level, { ...snapshot, blocks: legacy }).blocks;
+assert.equal(upgraded.state.grid.replace(/[^.]/g, 'x'), legacy.grid.replace(/[^.]/g, 'x'));
+assert.equal(upgraded.state.filled, legacy.filled);
+assert.equal(upgraded.state.hand[2].shape, 5);
+assert(upgraded.palette.includes(upgraded.state.hand[2].color));
+assert(!upgraded.state.grid.includes('Y'));
+assert(legacy.grid.includes('Y'));
 const run = new Run(level, snapshot);
 assert(run.blocks.stuck);
 assert(!run.beginRescue(1, 'test-1234'));
@@ -118,7 +156,7 @@ const almost = {
         'T.P.R.Y.',
     ),
 };
-const near = new Blocks(0, 869, almost);
+const near = new Blocks(0, level.art.join('').replaceAll('.', ''), almost);
 assert(near.stuck && near.revive() && near.plan(0, 7).lines === 1);
 restored.retryPart();
 assert(!restored.blocks.state.revived && !restored.blocks.state.moves);

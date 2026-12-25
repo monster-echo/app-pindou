@@ -27,11 +27,7 @@ export class Run {
     ) {
         if (level.blocks !== undefined) {
             if (saved && (!saved.blocks || saved.extra)) throw Error('Invalid puzzle save');
-            this.blocks = new Blocks(
-                level.blocks,
-                level.art.join('').replace(/\./g, '').length,
-                saved?.blocks,
-            );
+            this.blocks = new Blocks(level.blocks, level.art.join('').replace(/\./g, ''), saved?.blocks);
             if (saved?.pending && (this.blocks.state.revived || !this.blocks.stuck))
                 throw Error('Invalid revive');
             this.board = { held: '', lanes: [], paths: [] };
@@ -153,7 +149,7 @@ export class Run {
     }
     retryPart() {
         if (this.blocks) {
-            this.blocks = new Blocks(this.blocks.index, this.blocks.goal);
+            this.blocks = new Blocks(this.blocks.index, this.blocks.design);
             this.pending = undefined;
             this.heat.clear();
             this.peel = 0;

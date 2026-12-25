@@ -1,3 +1,4 @@
+import { titleOf } from './BookWords';
 import { BlockView } from './BlockView';
 import { drawTubes } from './TubeView';
 import { bindLane, scatter, Point } from './BeadMotion';
@@ -165,6 +166,7 @@ export class Workshop {
             this.checking = offer && !ready;
             const screen = new BlockView(t, r.blocks, r.level, this.lang, {
                 save: this.hooks.save,
+                home: this.hooks.home,
                 allowed: () => revision === this.revision && !this.pause && !r.pending,
                 pause: () => {
                     this.pause = true;
@@ -172,7 +174,10 @@ export class Workshop {
                 },
                 retry: () => this.restart(),
                 request: () => this.requestVideo(),
-                finish: () => this.draw(),
+                finish: () => {
+                    if (r.blocks?.stuck) t.fx.sound('stuck');
+                    this.draw();
+                },
             });
             screen.draw(ready, !!r.pending, this.rewarded);
             this.rewarded = false;
@@ -500,7 +505,7 @@ export class Workshop {
         const eligible = !paused && this.id >= 5 && this.hooks.eligible() && r.canRescue();
         const available = eligible && this.reward.ready();
         this.checking = eligible && !available;
-        t.sprite('card', 375, available ? 720 : 665, 657, available ? 911 : 801);
+        t.sprite(r.blocks ? 'porcelain' : 'card', 375, available ? 720 : 665, 657, available ? 911 : 801);
         if (available)
             t.button('ExtraSlot', this.txt('video'), 375, 1064, 550, 110, '72D7C3', () =>
                 this.requestVideo(),
@@ -625,7 +630,7 @@ export class Workshop {
             this.hooks.save();
             if (r.peel >= 1) {
                 t.fx.impact(true);
-                t.fx.sound('spark');
+                t.fx.sound(r.blocks ? 'clasp' : 'spark');
                 this.refresh();
             }
         };
@@ -664,7 +669,18 @@ export class Workshop {
     private finish() {
         const { t, r, id } = this;
         t.sprite('mint', 375, 1488, 2500, 1120);
-        t.text(this.hooks.last ? this.txt('done') : r.level.name, 375, 175, 63, ink, 655);
+        t.text(
+            this.hooks.last
+                ? this.txt('done')
+                : r.blocks
+                  ? titleOf(id, this.lang, r.level.name)
+                  : r.level.name,
+            375,
+            175,
+            63,
+            ink,
+            655,
+        );
         t.sprite('button', 377, 599, 679, 677, 'AC8060');
         t.sprite('button', 375, 586, 676, 679, 'FFFEF7');
         t.sprite('button', 375, 580, 630, 631, 'FFE6BF');

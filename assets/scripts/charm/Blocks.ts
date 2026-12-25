@@ -21,7 +21,7 @@ export const shapes = [
     [0, 8, 16, 24, 32],
     [0, 1, 2, 8, 9, 10, 16, 17, 18],
 ];
-export const hues = 'RTYPO';
+export const hues = 'RTYPOWGDKBLCFNAVI';
 export type Piece = { shape: number; color: string };
 export type Hand = (Piece | null)[];
 export type BlockSave = {
@@ -31,8 +31,18 @@ export type BlockSave = {
     moves: number;
     seed: number;
     revived: boolean;
+    collected?: Record<string, number>;
+    streak?: number;
 };
-export type DropPlan = { placed: number[]; removed: number[]; lines: number; board: string; gain: number };
+export type DropPlan = {
+    placed: number[];
+    removed: number[];
+    lines: number;
+    board: string;
+    gain: number;
+    parcels: { color: string; start: number; count: number }[];
+    streak: number;
+};
 const piece = (shape: number, color: string): Piece => ({ shape, color });
 const openers: [string[], Piece[], number, number][] = [
     [
@@ -98,19 +108,53 @@ function validPiece(p: Piece | null) {
 export class Blocks {
     state: BlockSave;
     readonly hint: { slot: number; at: number };
+    readonly goal: number;
+    private readonly targets: Record<string, number> = {};
+    readonly palette: string[];
     constructor(
         public index: number,
-        public goal: number,
+        public design: string,
         saved?: BlockSave,
         seed = Math.floor(Math.random() * 4294967296),
     ) {
-        const [rows, hand, slot, at] = openers[index];
-        this.hint = { slot, at };
+        const goal = (this.goal = design.length);
+        for (const c of design) this.targets[c] = (this.targets[c] || 0) + 1;
+        this.palette = Object.keys(this.targets).sort((a, b) => this.targets[b] - this.targets[a]);
+        const [rows, hand, slot, at] = openers[index % 5];
+        const chapter = Math.floor(index / 5);
+        // Mirror the board AND each shape as one opening. Later sets have a different spare piece.
+        const transform = (i: number) =>
+            (chapter & 1 ? 7 - (i % 8) : i % 8) +
+            8 * (chapter & 2 ? 7 - Math.floor(i / 8) : Math.floor(i / 8));
+        const opening = hand.map((p) => {
+            const cells = shapes[p.shape].map(transform).sort((a, b) => a - b);
+            const origin = Math.min(...cells.map((n) => n % 8)) + 8 * Math.floor(cells[0] / 8);
+            const shape = shapes.findIndex((list) => list.join() === cells.map((n) => n - origin).join());
+            return piece(shape < 0 ? p.shape : shape, p.color);
+        });
+        const first = shapes[hand[slot].shape].map((n) => transform(at + n));
+        this.hint = {
+            slot,
+            at: Math.min(...first.map((i) => i % 8)) + Math.min(...first.map((i) => i - (i % 8))),
+        };
+        const initial = rows.join('').split('');
+        // Leave the centre open after the cross clear on the three later, denser boards.
+        if (chapter > 0 && index % 5 === 3) {
+            for (const i of [18, 20, 21]) initial[i] = '.';
+        }
+        const swatches = index === 0 ? 'RTDOW' : this.palette.join('');
+        const dye = (s: string) => swatches['RTYPO'.indexOf(s) % swatches.length];
+        const grid = initial
+            .map((_, i) => (initial[transform(i)] === '.' ? '.' : dye(initial[transform(i)])))
+            .join('');
+        if (chapter) opening[(slot + 1) % 3].shape = [0, 2, 10, 13][chapter];
+        for (const p of opening) p.color = dye(p.color);
+
         if (
             saved &&
             (typeof saved.grid !== 'string' ||
                 saved.grid.length !== 64 ||
-                /[^RTYPO.]/.test(saved.grid) ||
+                /[^RTYPOWGDKBLCFNAVI.]/.test(saved.grid) ||
                 lines.some((row) => row.every((n) => saved.grid[n] !== '.')) ||
                 !Array.isArray(saved.hand) ||
                 saved.hand.length !== 3 ||
@@ -128,13 +172,58 @@ export class Blocks {
         this.state = saved
             ? { ...saved, hand: saved.hand.slice() }
             : {
-                  grid: rows.join(''),
-                  hand: hand.slice(),
+                  grid,
+                  hand: opening,
                   moves: 0,
                   filled: 0,
                   seed,
                   revived: false,
               };
+        const s = this.state;
+        if (s.streak !== undefined && (!Number.isInteger(s.streak) || s.streak < 0 || s.streak > s.moves))
+            throw Error('Bad streak');
+        if (s.collected) {
+            let total = 0;
+            for (const [c, n] of Object.entries(s.collected)) {
+                if (!this.palette.includes(c) || !Number.isInteger(n) || n < 0 || n > this.targets[c])
+                    throw Error('Bad bead count');
+                total += n;
+            }
+            if (total !== s.filled) throw Error('Bad progress');
+        }
+        if (saved && !s.collected) {
+            // Version 07 dealt five generic colors. Keep each occupied cell and shape,
+            // replacing only hues that have no destination in the current design.
+            const available = this.palette.filter((c) => !'RTYPO'.includes(c));
+            const substitutes = available.length ? available : this.palette;
+            const map = (c: string) =>
+                c === '.' || this.targets[c] ? c : substitutes[hues.indexOf(c) % substitutes.length];
+            s.grid = Array.from(s.grid, map).join('');
+            s.hand = s.hand.map((p) => p && piece(p.shape, map(p.color)));
+        }
+        if (!saved) {
+            s.collected = {};
+            s.streak = 0;
+        }
+    }
+    // Version 07 revealed row-major pixels. Recreate these exact pixels when resuming.
+    counts(): Record<string, number> {
+        const s = this.state;
+        if (s.collected) return s.collected;
+        const legacy: Record<string, number> = {};
+        for (const color of this.design.slice(0, s.filled)) legacy[color] = (legacy[color] || 0) + 1;
+        return legacy;
+    }
+    private nextColor(reserved: string) {
+        const counts = this.counts();
+        const options = this.palette.filter((c) => this.targets[c] > (counts[c] || 0));
+        if (!options.length) return this.palette[0];
+        const weight = (c: string) =>
+            Math.max(0, this.targets[c] - (counts[c] || 0) - 5 * (reserved.split(c).length - 1));
+        const total = options.reduce((a, c) => a + weight(c), 0);
+        if (!total) return options[this.random(options.length)];
+        let roll = this.random(total);
+        return options.find((c) => (roll -= weight(c)) < 0) || options[0];
     }
     get complete() {
         return this.state.filled === this.goal;
@@ -147,7 +236,7 @@ export class Blocks {
         return false;
     }
     plan(slot: number, at: number): DropPlan | null {
-        const { grid, hand, filled } = this.state,
+        const { grid, hand } = this.state,
             p = hand[slot];
         if (!p || this.complete || !fits(grid, p.shape, at)) return null;
         const next = grid.split(''),
@@ -156,14 +245,30 @@ export class Blocks {
         // Resolve both axes before clearing anything. An intersection is collected once.
         const full = lines.filter((row) => row.every((i) => next[i] !== '.'));
         const removed = Array.from(new Set<number>(([] as number[]).concat(...full)));
-        removed.forEach((i) => (next[i] = '.'));
         const n = full.length;
+        const streak = n ? (this.state.streak || 0) + 1 : 0;
+        const counts = n ? { ...this.counts() } : {};
+        let gain = 0;
+        const budget = n > 4 ? 280 + 120 * (n - 4) : [0, 40, 100, 180, 280][n];
+        const parcels = removed.map((i, j) => {
+            const color = next[i],
+                start = counts[color] || 0;
+            next[i] = '.';
+            const share =
+                Math.floor((budget * (j + 1)) / removed.length) - Math.floor((budget * j) / removed.length);
+            const count = Math.min(share, (this.targets[color] || 0) - start);
+            counts[color] = start + count;
+            gain += count;
+            return { color, start, count };
+        });
         return {
             placed,
             removed,
             lines: n,
             board: next.join(''),
-            gain: Math.min(this.goal - filled, n > 4 ? 280 + 120 * (n - 4) : [0, 40, 100, 180, 280][n]),
+            gain,
+            parcels,
+            streak,
         };
     }
     drop(slot: number, at: number) {
@@ -171,6 +276,10 @@ export class Blocks {
         if (!move) return null;
         const s = this.state;
         s.grid = move.board;
+        const counts = { ...this.counts() };
+        for (const { color, start, count } of move.parcels) if (count) counts[color] = start + count;
+        s.collected = counts;
+        s.streak = move.streak;
         s.filled += move.gain;
         s.hand[slot] = null;
         s.moves++;
@@ -191,8 +300,13 @@ export class Blocks {
         const available = pool.filter((shape) => this.hasSpace(shape));
         // A fresh hand always has a legal opener. Individual remaining pieces can still get trapped.
         const first = available.length ? available[this.random(available.length)] : 0;
+        let reserved = this.state.grid;
         this.state.hand = [first, pool[this.random(pool.length)], pool[this.random(pool.length)]].map(
-            (shape) => piece(shape, hues[this.random(hues.length)]),
+            (shape) => {
+                const color = this.nextColor(reserved);
+                reserved += color.repeat(shapes[shape].length);
+                return piece(shape, color);
+            },
         );
     }
     // Replace the unplayable hand only. Find a line fillable with up to three short straight pieces.
@@ -218,7 +332,7 @@ export class Blocks {
             );
         const rescue = options[0].length <= 3 ? options[0].slice() : [0];
         while (rescue.length < 3) rescue.push(0);
-        this.state.hand = rescue.map((shape, i) => piece(shape, 'TRP'[i]));
+        this.state.hand = rescue.map((shape) => piece(shape, this.nextColor(this.state.grid)));
         this.state.revived = true;
         return true;
     }

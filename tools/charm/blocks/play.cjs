@@ -42,16 +42,17 @@ async function exercise(browser, mode, width = 390, height = 844) {
             });
         });
     const dead = ['video', 'retry', 'offline'].includes(mode);
-    const index = mode.startsWith('opening') ? Number(mode.slice(-1)) - 1 : 0;
+    const index = mode.startsWith('opening') ? Number(mode.slice('opening'.length)) - 1 : 0;
     const r = new Run(levels[index]);
     r.blocks.state.seed = 8;
     if (dead)
         Object.assign(r.blocks.state, {
             moves: 22,
             filled: 520,
-            grid: 'T.R.P.Y..R.P.T.Y'.repeat(4),
+            grid: 'T.R.P.O..R.P.T.O'.repeat(4),
             hand: [null, { shape: 5, color: 'T' }, { shape: 7, color: 'P' }],
         });
+    if (dead) delete r.blocks.state.collected;
     await p.addInitScript(
         ({ draft, key, index, mode }) => {
             window.cues = [];
@@ -257,16 +258,21 @@ async function safeArea(browser) {
             [393, 852, 59, 34, 0, 0],
             [390, 844, 48, 28, 32, 0],
         ]) {
-            await p.evaluate((edges) => {
-                for (const [name, n] of Object.entries(edges))
-                    document.documentElement.style.setProperty('--safe-' + name, n + 'px');
-            }, { top, bottom, left, right });
+            await p.evaluate(
+                (edges) => {
+                    for (const [name, n] of Object.entries(edges))
+                        document.documentElement.style.setProperty('--safe-' + name, n + 'px');
+                },
+                { top, bottom, left, right },
+            );
             await p.setViewportSize({ width, height });
             await p.waitForTimeout(550);
-            const w = width - left - right, h = height - top - bottom;
+            const w = width - left - right,
+                h = height - top - bottom;
             const z = Math.min(w / 750, h / 1334);
             const extra = Math.min(108, Math.max(0, (h / z - 1334) / 2));
-            const tap = (x, y) => p.touchscreen.tap(left + w / 2 + (x - 375) * z, top + h / 2 + (y - 667) * z);
+            const tap = (x, y) =>
+                p.touchscreen.tap(left + w / 2 + (x - 375) * z, top + h / 2 + (y - 667) * z);
             const path = dir + 'safe-' + width + '.png';
             await p.screenshot({ path, scale: 'css' });
             await tap(71, 52 - 0.77 * extra);
@@ -274,14 +280,16 @@ async function safeArea(browser) {
             // The pause overlay dims the desk. A clipped or stale hit target leaves it bright.
             const pixel = await require('sharp')(await p.screenshot({ scale: 'css' }))
                 .extract({ left: Math.round(left + w / 2), top: top + 5, width: 1, height: 1 })
-                .raw().toBuffer();
+                .raw()
+                .toBuffer();
             assert(pixel[0] < 200, 'pause target missed at ' + width);
             await tap(375, 541);
             await p.waitForTimeout(410);
             if (width === 390) {
                 await p.touchscreen.tap(left + w * 0.22, height - 5);
                 await tap(412, 779);
-                const moves = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).drafts[0].blocks.moves, key);
+                const moves = () =>
+                    p.evaluate((k) => JSON.parse(localStorage.getItem(k)).drafts[0].blocks.moves, key);
                 assert.equal(await moves(), 0, 'home gesture selected a piece');
                 await tap(165, 1213 + 0.42 * extra);
                 await tap(412, 779);

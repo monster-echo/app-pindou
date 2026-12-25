@@ -20,7 +20,7 @@
     "build:web": "node tools/build-web.mjs",
     "check": "tsc --noEmit",
     "editor": "node tools/charm/editor.cjs",
-    "atlas": "node tools/charm/pack.cjs && node tools/charm/blocks/catalog.cjs && node tools/charm/blocks/pack.cjs",
+    "atlas": "node tools/charm/pack.cjs && node tools/charm/blocks/catalog.cjs && node tools/charm/blocks/pack.cjs && node tools/charm/blocks/atelier.cjs",
     "test:editor": "npm run editor && node tools/charm/check-editor.cjs",
     "test:touch": "node tools/charm/check-touch.cjs",
     "test:smoke": "node tools/charm/smoke.cjs",
@@ -28,6 +28,6 @@
     "preview:levels": "node tools/charm/preview.cjs",
     "test:play": "npm test && node tools/charm/play-all.cjs",
     "preview:blocks": "python3 -m http.server 7847 --bind 127.0.0.1 --directory build/web-mobile",
-    "test:blocks": "npm test && node tools/charm/blocks/play.cjs"
+    "test:blocks": "npm test && node tools/charm/blocks/play.cjs && node tools/charm/blocks/pages.cjs"
   }
 }

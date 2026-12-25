@@ -46,11 +46,14 @@ const line = (y, x, beads) => {
     [10, 'KKKKKKKKK'],
 ].forEach(([x, b], i) => line(2 + i, x, b));
 levels.push({ name: 'Lighthouse Whale', art });
-fs.writeFileSync(
-    'assets/resources/levels/blocks.json',
-    JSON.stringify(
-        levels.map((l, blocks) => ({ ...l, blocks, rounds: [] })),
-        null,
-        2,
-    ) + '\n',
-);
+require('./charms.cjs')().then((more) => {
+    levels.push(...more);
+    fs.writeFileSync(
+        'assets/resources/levels/blocks.json',
+        JSON.stringify(
+            levels.map((l, blocks) => ({ ...l, blocks, rounds: [] })),
+            null,
+            2,
+        ) + '\n',
+    );
+});

@@ -1,5 +1,5 @@
 import { EventTouch, Node, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
-import { Blocks, dimensions, Piece, shapes } from '../charm/Blocks';
+import { Blocks, dimensions, hues, Piece, shapes } from '../charm/Blocks';
 import { pattern } from '../charm/Pattern';
 import { Level } from '../charm/Rules';
 import { Table, ink, milk } from './Table';
@@ -8,6 +8,7 @@ import { center, CharmFill, dealMotion, position, zoom } from './BlockMotion';
 
 type Actions = {
     pause: () => void;
+    home: () => void;
     retry: () => void;
     request: () => void;
     save: () => void;
@@ -66,16 +67,16 @@ export class BlockView {
         this.deal(b.state.moves === 0 || redeal);
         if (dead) {
             t.sprite('pixel', 375, 667, 2800, 2800, '2D1A11', t.root, 143);
-            t.sprite('bbPanel', 375, ad ? 679 : 675, 556, ad ? 470 : 394);
+            t.sprite('modal', 375, 673, 593, 515);
         }
-        this.hero = new CharmFill(t, this.level, pattern(this.level), b.state.filled, dead);
+        this.hero = new CharmFill(t, this.level, pattern(this.level), b.counts(), this.lang, dead);
         if (dead) {
             this.failure(ad, pending);
             return;
         }
         if (redeal) {
             t.sparkle(375, this.trayY, 242, 12);
-            t.fx.sound('spark');
+            t.fx.sound('revive');
         }
         this.hint();
         t.hit('Pause', 71, 52 - top, 126, 102, () => {
@@ -98,8 +99,16 @@ export class BlockView {
     ) {
         const t = this.t;
         const button = t.node(name, 375, y, 469, primary ? 92 : 80);
-        t.sprite('button', 375, 674, 462, primary ? 90 : 73, '8F603B', button, 75);
-        t.sprite(primary ? 'bbGreen' : 'bbIvory', 375, 667, 466, primary ? 88 : 72, 'FFFFFF', button);
+
+        t.sprite(
+            primary ? (video ? 'emerald' : 'again') : 'pearl',
+            375,
+            667,
+            490,
+            primary ? 94 : 88,
+            'FFFFFF',
+            button,
+        );
         if (video) t.sprite('bbVideo', this.lang === 1 ? 261 : 202, 667, 45, 36, 'FFFFFF', button);
         t.text(
             title,
@@ -121,20 +130,41 @@ export class BlockView {
     }
     private failure(ad: boolean, pending: boolean) {
         const { t } = this;
-        t.text(this.read('out'), 375, ad ? 595 : 626, 54, ink, 504);
+        t.text(this.read('out'), 375, 572, 56, ink, 492);
         if (pending) {
-            t.text('…', 375, 735, 55);
+            t.text('…', 375, 725, 52);
             return;
         }
+        t.text(
+            this.read(ad ? 'keep' : this.blocks.state.revived ? 'used' : 'noVideo'),
+            375,
+            641,
+            29,
+            ink,
+            518,
+        );
         if (ad) {
-            t.text(this.read('keep'), 375, 655, 26, ink, 495);
+            t.sprite('cottage', 609, 477, 62, 62);
+            t.hit('Exit', 609, 477, 87, 87, this.actions.home);
             this.button('Revive', 741, this.read('revive'), true, this.actions.request, true);
+            this.button('Restart', 852, this.read('startOver'), false, this.actions.retry);
+        } else {
+            this.button('Restart', 741, this.read('startOver'), true, this.actions.retry);
+            this.button('Exit', 852, this.read('returnHome'), false, this.actions.home);
         }
-        this.button('Restart', ad ? 838 : 735, this.read('startOver'), !ad, this.actions.retry);
     }
     private bead(c: string, x: number, y: number, d: number, parent: Node) {
-        const n = this.t.sprite('bb' + c, x, y, d, d, 'FFFFFF', parent);
-        if (this.t.symbols) this.t.text(String('RTYPO'.indexOf(c) + 1), 375, 666, d * 0.42, milk, d, n);
+        const n = this.t.sprite('tone' + c, x, y, d, d, 'FFFFFF', parent);
+        if (this.t.symbols)
+            this.t.text(
+                String(hues.indexOf(c) + 1),
+                375,
+                666,
+                d * 0.42,
+                'WYCGA'.includes(c) ? ink : milk,
+                d,
+                n,
+            );
         return n;
     }
     private put(i: number, c: string) {

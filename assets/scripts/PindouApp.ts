@@ -38,18 +38,25 @@ export class PindouApp extends Component {
                 new Promise<any>((ok, fail) =>
                     resources.load(path, JsonAsset, (err, asset) => (err ? fail(err) : ok(asset.json))),
                 );
-            const [legacy, frames, image, blocks, blockFrames, blockImage] = await Promise.all([
-                json('levels/levels'),
-                json('charm/frames'),
-                new Promise<ImageAsset>((ok, fail) =>
-                    resources.load('charm/sheet', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
-                ),
-                json('levels/blocks'),
-                json('charm/blocks'),
-                new Promise<ImageAsset>((ok, fail) =>
-                    resources.load('charm/blocks', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
-                ),
-            ]);
+            const [legacy, frames, image, blocks, blockFrames, blockImage, shop, shopImage] =
+                await Promise.all([
+                    json('levels/levels'),
+                    json('charm/frames'),
+                    new Promise<ImageAsset>((ok, fail) =>
+                        resources.load('charm/sheet', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
+                    ),
+                    json('levels/blocks'),
+                    json('charm/blocks'),
+                    new Promise<ImageAsset>((ok, fail) =>
+                        resources.load('charm/blocks', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
+                    ),
+                    json('charm/atelier'),
+                    new Promise<ImageAsset>((ok, fail) =>
+                        resources.load('charm/atelier', ImageAsset, (err, img) =>
+                            err ? fail(err) : ok(img),
+                        ),
+                    ),
+                ]);
             const levels = legacy[0]?.rounds[0]?.tubes ? legacy : blocks;
             this.levels = levels;
             this.progress = new Progress(
@@ -60,6 +67,7 @@ export class PindouApp extends Component {
             this.feedback = new Feedback(this.node, this.progress.profile);
             this.table = new Table(this.node, image, frames, this.feedback);
             this.table.addAtlas(blockImage, blockFrames);
+            this.table.addAtlas(shopImage, shop);
             this.resize();
             this.show('home');
             this.schedule(() => this.workshop?.pollVideo(), 0.35);
