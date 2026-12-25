@@ -1,0 +1,25 @@
+name: Charm checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  levels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run atlas
+      - run: npm run editor
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/charm/check-editor.cjs
+        env:
+          PINDOU_BROWSER: chromium

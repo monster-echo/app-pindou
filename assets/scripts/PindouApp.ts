@@ -1,221 +1,150 @@
-import { _decorator, Component, Graphics, Node, ResolutionPolicy, native, screen, Sprite, sys, UITransform, view } from 'cc';
-import { AdManager } from './core/AdManager';
-import { AudioManager } from './core/AudioManager';
-import { LevelManager } from './core/LevelManager';
-import { ResManager } from './core/ResManager';
-import { SaveManager } from './core/SaveManager';
-import { LevelData } from './core/Types';
-import { EditorView } from './ui/EditorView';
-import { showRewardedAdOverlay } from './ui/HomeModals';
-import { HomeView } from './ui/HomeView';
-import { buildChallengePage, buildLeaderboardPage, buildMyWorksPage } from './ui/PagesView';
-import { THEME, addFullStretchWidget, createNode } from './ui/UIHelper';
-
+import {
+    _decorator,
+    Component,
+    ImageAsset,
+    JsonAsset,
+    resources,
+    view,
+    screen,
+    sys,
+    ResolutionPolicy,
+    game,
+    Game,
+    UITransform,
+    dynamicAtlasManager,
+    native,
+    Label,
+    Node,
+} from 'cc';
+import { Feedback } from './view/Feedback';
+import { Level } from './charm/Rules';
+import { Progress } from './charm/Progress';
+import { Table } from './view/Table';
+import { Room } from './view/Room';
+import { Workshop } from './view/Workshop';
+import { word } from './view/Words';
 const { ccclass } = _decorator;
-
-export interface LayoutMetrics {
-    canvasW: number;
-    canvasH: number;
-    topInset: number;
-    bottomInset: number;
-}
-
 @ccclass('PindouApp')
 export class PindouApp extends Component {
-    private _home!: HomeView;
-    private _editor!: EditorView;
-    private _editorInited = false;
-    private _lbPage: { node: Node; refresh: () => void } | null = null;
-    private _worksPage: { node: Node; refresh: () => void } | null = null;
-    private _challengePage: { node: Node; refresh: () => void } | null = null;
-    private _metrics!: LayoutMetrics;
-
-    protected async start(): Promise<void> {
-        this._configureResponsiveResolution();
-        this._metrics = this._computeMetrics();
-
-        const rootUi = this.node.getComponent(UITransform) || this.node.addComponent(UITransform);
-        rootUi.setContentSize(this._metrics.canvasW, this._metrics.canvasH);
-        addFullStretchWidget(this.node);
-
-        // Warm craft-table backdrop covering full visible height edge-to-edge
-        const bgNode = createNode('Backdrop', this.node, this._metrics.canvasW, this._metrics.canvasH);
-        addFullStretchWidget(bgNode);
-        const bgGfx = bgNode.addComponent(Graphics);
-        bgGfx.fillColor = THEME.bg;
-        bgGfx.rect(-this._metrics.canvasW / 2, -this._metrics.canvasH / 2, this._metrics.canvasW, this._metrics.canvasH);
-        bgGfx.fill();
-
-        SaveManager.ins.load();
-        AudioManager.ins.init(this.node);
-        // Load sound effects in background so HomeView renders immediately without blocking
-        void AudioManager.ins.loadAll();
-
-        await Promise.all([
-            ResManager.ins.loadAll(),
-            LevelManager.ins.loadAll(),
-        ]);
-
-        const deskSf = ResManager.ins.getTexture('desk_bg');
-        if (deskSf) {
-            const deskNode = createNode('DeskSprite', bgNode, this._metrics.canvasW, this._metrics.canvasH);
-            addFullStretchWidget(deskNode);
-            const sp = deskNode.addComponent(Sprite);
-            sp.sizeMode = Sprite.SizeMode.CUSTOM;
-            sp.spriteFrame = deskSf;
-        }
-
-        // Home Hub View
-        const homeNode = createNode('HomeView', this.node, this._metrics.canvasW, this._metrics.canvasH);
-        this._home = homeNode.addComponent(HomeView);
-        this._home.init(this._metrics, {
-            onStartLevel: (level: LevelData) => this._openEditor(level),
-            onOpenLeaderboard: () => this._openLeaderboardPage(),
-            onOpenWorks: () => this._openWorksPage(),
-            onOpenChallenge: () => this._openChallengePage(),
-        });
-
-        // Editor View (lazily initialized when active=true)
-        const editorNode = createNode('EditorView', this.node, this._metrics.canvasW, this._metrics.canvasH);
-        this._editor = editorNode.addComponent(EditorView);
-        editorNode.active = false;
-
-        // Global Topmost Host for Rewarded Video Ad Overlays
-        const adHost = createNode('AdOverlayHost', this.node, this._metrics.canvasW, this._metrics.canvasH);
-        addFullStretchWidget(adHost);
-        AdManager.ins.setOverlayPresenter((meta, onDone) => {
-            showRewardedAdOverlay(adHost, this._metrics, meta, onDone);
-        });
-
-        // Fade out native iOS launch overlay after HomeView renders its first Metal frame
-        if (sys.isNative && sys.os === sys.OS.IOS) {
-            this.scheduleOnce(() => {
-                try {
-                    native.reflection.callStaticMethod('AppDelegate', 'hideLaunchOverlay:', 'ready');
-                } catch {
-                    // Fallback timeout in AppDelegate still clears the overlay
-                }
-            }, 0.05);
-        }
-    }
-
-    private _configureResponsiveResolution(): void {
+    private table!: Table;
+    private progress!: Progress;
+    private levels!: Level[];
+    private workshop: Workshop | null = null;
+    private feedback!: Feedback;
+    protected async start() {
+        dynamicAtlasManager.enabled = false;
         try {
-            const win = screen.windowSize;
-            if (win.width > 0 && win.height > 0) {
-                const aspect = win.width / win.height;
-                const designAspect = 750 / 1334;
-                if (aspect < designAspect - 0.01) {
-                    view.setDesignResolutionSize(750, 1334, ResolutionPolicy.FIXED_WIDTH);
-                } else {
-                    view.setDesignResolutionSize(750, 1334, ResolutionPolicy.SHOW_ALL);
-                }
-            }
-        } catch {
-            // Fallback to project default
-        }
-    }
-
-    private _computeMetrics(): LayoutMetrics {
-        const vis = view.getVisibleSize();
-        const canvasW = Math.round(vis.width) || 750;
-        const canvasH = Math.round(vis.height) || 1334;
-        let topInset = 0;
-        let bottomInset = 0;
-        try {
-            const safe = sys.getSafeAreaRect();
-            if (vis.height > 0 && safe.height > 0 && safe.height < vis.height) {
-                const topRaw = Math.max(0, vis.height - (safe.y + safe.height));
-                const botRaw = Math.max(0, safe.y);
-                topInset = Math.min(96, Math.round(topRaw));
-                bottomInset = Math.min(64, Math.round(botRaw));
-            }
-        } catch {
-            // Browser without notch
-        }
-        return { canvasW, canvasH, topInset, bottomInset };
-    }
-
-    private _hideAllViews(): void {
-        this._home.node.active = false;
-        this._editor.node.active = false;
-        if (this._lbPage) this._lbPage.node.active = false;
-        if (this._worksPage) this._worksPage.node.active = false;
-        if (this._challengePage) this._challengePage.node.active = false;
-    }
-
-    private _showHome(): void {
-        this._hideAllViews();
-        this._home.node.active = true;
-        this._home.refresh();
-    }
-
-    private _openLeaderboardPage(): void {
-        this._hideAllViews();
-        if (!this._lbPage) {
-            this._lbPage = buildLeaderboardPage(
-                this._metrics,
-                () => this._showHome(),
-                () => {
-                    const lv = LevelManager.ins.getCurrentMainStage();
-                    if (lv) this._openEditor(lv);
-                    else this._showHome();
-                },
+            const json = (path: string) =>
+                new Promise<any>((ok, fail) =>
+                    resources.load(path, JsonAsset, (err, asset) => (err ? fail(err) : ok(asset.json))),
+                );
+            const [levels, frames, image] = await Promise.all([
+                json('levels/levels'),
+                json('charm/frames'),
+                new Promise<ImageAsset>((ok, fail) =>
+                    resources.load('charm/sheet', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
+                ),
+            ]);
+            this.levels = levels;
+            this.progress = new Progress(
+                levels,
+                sys.localStorage,
+                Math.max(0, ['en', 'zh', 'ja', 'ko'].indexOf(sys.language)),
             );
-            this._lbPage.node.setParent(this.node);
-            // Keep AdOverlayHost as topmost child
-            this.node.getChildByName('AdOverlayHost')?.setSiblingIndex(this.node.children.length - 1);
+            this.feedback = new Feedback(this.node, this.progress.profile);
+            this.table = new Table(this.node, image, frames, this.feedback);
+            this.resize();
+            this.show('home');
+            this.schedule(() => this.workshop?.pollVideo(), 0.35);
+            view.on('canvas-resize', this.resize, this);
+            game.on(Game.EVENT_HIDE, this.hide, this);
+            game.on(Game.EVENT_SHOW, this.resume, this);
+            if (sys.isNative && sys.os === sys.OS.IOS)
+                this.scheduleOnce(() => {
+                    try {
+                        native.reflection.callStaticMethod('AppDelegate', 'hideLaunchOverlay:', 'ready');
+                    } catch {}
+                }, 0.05);
+        } catch (e) {
+            console.error('Charm load failed', e);
+            const n = new Node('Retry');
+            n.parent = this.node;
+            n.layer = this.node.layer;
+            n.addComponent(Label).string = 'Tap to reload';
+            n.on(Node.EventType.TOUCH_END, () => game.restart());
         }
-        this._lbPage.node.active = true;
-        this._lbPage.refresh();
     }
-
-    private _openWorksPage(): void {
-        this._hideAllViews();
-        if (!this._worksPage) {
-            this._worksPage = buildMyWorksPage(
-                this._metrics,
-                () => this._showHome(),
-                (lv) => this._openEditor(lv),
-                () => this._openChallengePage(),
-            );
-            this._worksPage.node.setParent(this.node);
-            this.node.getChildByName('AdOverlayHost')?.setSiblingIndex(this.node.children.length - 1);
-        }
-        this._worksPage.node.active = true;
-        this._worksPage.refresh();
+    private resize() {
+        const win = screen.windowSize;
+        view.setDesignResolutionSize(
+            750,
+            1334,
+            win.width / win.height < 750 / 1334
+                ? ResolutionPolicy.FIXED_WIDTH
+                : ResolutionPolicy.FIXED_HEIGHT,
+        );
+        const vis = view.getVisibleSize(),
+            rect = sys.getSafeAreaRect();
+        (this.node.getComponent(UITransform) || this.node.addComponent(UITransform)).setContentSize(vis);
+        const scale = Math.min(1, rect.width / 750, rect.height / 1334);
+        this.table.root.setScale(scale || 1, scale || 1, 1);
+        this.table.root.setPosition(
+            rect.x + rect.width / 2 - vis.width / 2,
+            rect.y + rect.height / 2 - vis.height / 2,
+        );
     }
-
-    private _openChallengePage(): void {
-        this._hideAllViews();
-        if (!this._challengePage) {
-            this._challengePage = buildChallengePage(
-                this._metrics,
-                () => this._showHome(),
-                (lv) => this._openEditor(lv),
-                (msg) => {
-                    this._showHome();
-                    this._home.showToast(msg);
-                },
-            );
-            this._challengePage.node.setParent(this.node);
-            this.node.getChildByName('AdOverlayHost')?.setSiblingIndex(this.node.children.length - 1);
-        }
-        this._challengePage.node.active = true;
-        this._challengePage.refresh();
+    private show = (
+        page: string,
+        group = Math.min(
+            Math.floor((this.levels.length - 1) / 5),
+            Math.floor(this.progress.profile.completed / 5),
+        ),
+    ) => {
+        this.workshop = null;
+        const t = this.table,
+            p = this.progress.profile;
+        t.clear();
+        t.symbols = p.symbols;
+        const room = new Room(t, this.levels, p);
+        if (page === 'home') room.home(this.open, this.show);
+        else
+            room.page(page, group, this.open, this.show, () => {
+                this.progress.flush();
+                this.feedback.sync();
+                this.show(page, group);
+            });
+        if (this.progress.warning) t.text(word('error', p.lang), 375, 985, 26);
+    };
+    private open = (i: number) => {
+        const run = this.progress.open(i);
+        this.workshop = new Workshop(this.table, run, i, this.progress.profile.lang, {
+            save: () => this.progress.record(i, run),
+            eligible: () => !this.progress.warning && !this.progress.profile.cooldown,
+            shown: () => {
+                this.progress.profile.cooldown = 4;
+            },
+            mute: (value) => this.feedback.mute(value),
+            home: () => this.show('home'),
+            next: () => this.open(i + 1),
+            last: i === this.levels.length - 1,
+            album: () => this.show('album', Math.floor(i / 5)),
+        });
+        this.workshop.draw();
+    };
+    private hide() {
+        this.feedback.hide(true);
+        this.workshop?.hide();
+        if (this.workshop) this.table.clear();
+        this.progress.flush();
     }
-
-    private _openEditor(level: LevelData): void {
-        this._hideAllViews();
-        this._editor.node.active = true;
-        if (!this._editorInited) {
-            this._editorInited = true;
-            this._editor.init(
-                this._metrics,
-                () => this._showHome(),
-                (nextLv: LevelData) => this._openEditor(nextLv),
-            );
-        }
-        this._editor.openLevel(level);
+    private resume() {
+        this.feedback.hide(false);
+        this.resize();
+        this.workshop?.draw();
+    }
+    protected onDestroy() {
+        view.off('canvas-resize', this.resize, this);
+        game.off(Game.EVENT_HIDE, this.hide, this);
+        game.off(Game.EVENT_SHOW, this.resume, this);
     }
 }

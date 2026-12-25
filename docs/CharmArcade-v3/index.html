@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>拼豆 · 第 9 关设计对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(1060px,92%);padding:36px 0 72px;font:16px/1.65 system-ui,-apple-system,sans-serif;color:#39291e;background:#fbf8ef}
+header{border-bottom:1px solid #d8cfba;padding-bottom:12px;display:flex;justify-content:space-between;color:#735c42;font-weight:600}h1{font-size:clamp(24px,4vw,43px);letter-spacing:-.05em;margin:.68em 0 .4em;line-height:1.25}h2{font-size:clamp(16px,2vw,23px);margin:12px 0}
+a{color:#15675b;text-underline-offset:4px}p{margin:.35em 0 .9em}main{display:grid;grid-template-columns:1fr 1fr;gap:4%}article{min-width:0}
+img{display:block;width:auto;max-width:100%;height:min(64vh,78vw,730px);margin:auto;object-fit:contain;border-radius:14px;box-shadow:0 6px 12px #54341014}aside{margin-top:22px;border-top:1px solid #d8cfba;padding-top:14px}article+article h2{color:#15675b}article p{max-width:29em}footer{font-size:14px;color:#796548}strong{color:#15675b}@media(max-width:600px){body{padding-top:18px;font-size:14px}header{font-size:12px}article h2{font-size:15px}main{gap:3%}img{height:76vw}p{margin-top:9px}}
+</style>
+<header><span>Pindou　/　第 9 关</span><span>静态设计对照　·　待确认</span></header>
+<h1>挪开这颗青豆，能腾出什么位置？</h1>
+<main>
+<article><h2>现版　按色序取豆</h2><a href="09-current.png"><img src="09-current.png" alt="现有第九关，两条颜色队列和三列供豆"></a><p>看底部那三颗蓝豆。明明排在一起，程序却只让你先填一颗，等放过紫色才能补另两颗。玩家必须抬头查色序。</p></article>
+<article><h2>提案　同色归管</h2><a href="09-sort.jpg"><img src="09-sort.jpg" alt="月亮和云朵挂件下有四管拼豆，第一管顶部的一颗青豆可以挪到第二管"></a><p>看第一管。顶上的青豆可以放到第二管，也可以放到空管。选第二管就能凑齐四颗青豆，还能把空管留给后面的操作。</p></article>
+</main>
+<aside><h2>两步就能看出差别</h2>
+<p><strong>第一步</strong>　把第一管的青豆移到第二管，凑满四颗。青豆上板，第一管露出红豆。<br><strong>第二步</strong>　把第三管的红豆移到第一管，又凑满四颗。也可以先用空管挪开青豆，先完成红色。</p>
+<p>分拣决定可走的步，拼豆画显示成果。图中为收尾示例，实际难度要用完整开局验证。美术还缺两个信息，管口需要有四格容量标记，图上的空白云朵需要能看出青色云身和珊瑚色腮红的落位。</p>
+<p>取舍是玩家主要在管间移动豆子，亲手往板上放豆的操作会减少。熨烫、揭纸和挂件收藏可以继续沿用。</p></aside>
+<footer><a href="https://play.google.com/store/apps/details?id=com.GMA.Ball.Sort.Puzzle">基础分拣规则 · Ball Sort Puzzle</a>　<a href="https://play.google.com/store/apps/details?id=com.silentdev.beadmelt">同色上板先例 · Bead Melt</a>　<a href="https://flow.google.com/project/51a1b6ef-9388-4b3b-8c7d-dce9effd9534/edit/1f82cfb7-71f4-41e4-94dd-b17293496ec3">Flow · Nano Banana 3 原稿</a></footer>
+</html>

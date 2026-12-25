@@ -1,6 +1,12 @@
 # 趣味拼豆工坊 · Pindou
 
-Pindou 是使用 Cocos Creator 3.8.6 构建的数字填色游戏。仓库包含当前 Cocos Creator 工程和 iOS、Google Play 发布工作流。
+Pindou 是用 Cocos Creator 3.8.6 制作的拼豆解谜游戏。当前试玩版包含 20 件新挂件和关卡编辑器。见[玩法、构建与验证记录](docs/CharmArcade-v2/README.md)。下文保留原有发布流程和历史记录，本次重写未上传商店。
+
+## 06 · 玻璃管试玩分支
+
+[四关试玩与回归记录](docs/CharmArcade-v4/README.md) · [分瓶题数据](tools/charm/tubes/levels.json)
+
+首次检出先用 Cocos Creator 3.8.6 打开项目，等编辑器生成 temp/tsconfig.cocos.json，执行 npm ci。用 npm run build:tubes 构建独立试玩，再运行 npm run preview:tubes，打开 http://127.0.0.1:7846/ 。服务启动后可在另一终端运行 npm run test:tubes（需 Playwright Chromium）。常规构建仍使用 05 版关卡。
 
 ## 发布
 

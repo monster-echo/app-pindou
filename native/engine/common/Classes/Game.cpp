@@ -41,7 +41,8 @@ int Game::init() {
   // _windowInfo.height = 600;
   // _windowInfo.width  = 800;
 
-#if CC_DEBUG
+// Offline builds must not start a network inspector on Android.
+#if CC_DEBUG && !defined(__ANDROID__)
   _debuggerInfo.enabled = true;
 #else
   _debuggerInfo.enabled = false;

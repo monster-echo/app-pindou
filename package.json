@@ -5,5 +5,27 @@
   "creator": {
     "version": "3.8.6"
   },
-  "uuid": "c4f82e10-7b2a-4e91-a3d5-9f1c2e8b4a10"
+  "uuid": "c4f82e10-7b2a-4e91-a3d5-9f1c2e8b4a10",
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright": "^1.56.1",
+    "sharp": "^0.34.3",
+    "typescript": "^5.6.3"
+  },
+  "scripts": {
+    "test": "tsc -p tools/charm/tsconfig.json && node tools/charm/verify.cjs && node tools/charm/check-rescue.cjs && node tools/charm/check-audio.cjs && node tools/charm/tubes/check.cjs",
+    "build:tubes": "npm run atlas && npm run check && node tools/charm/tubes/build.cjs",
+    "preview:tubes": "python3 -m http.server 7846 --bind 127.0.0.1 --directory .tmp/tube-review/build/web-mobile",
+    "test:tubes": "npm test && node tools/charm/tubes/motion.cjs && node tools/charm/tubes/touch.cjs && node tools/charm/tubes/play.cjs",
+    "build:web": "node tools/build-web.mjs",
+    "check": "tsc --noEmit",
+    "editor": "node tools/charm/editor.cjs",
+    "atlas": "node tools/charm/pack.cjs",
+    "test:editor": "npm run editor && node tools/charm/check-editor.cjs",
+    "test:touch": "node tools/charm/check-touch.cjs",
+    "test:smoke": "node tools/charm/smoke.cjs",
+    "test:rescue-ui": "npm test && node tools/charm/check-video-ui.cjs",
+    "preview:levels": "node tools/charm/preview.cjs",
+    "test:play": "npm test && node tools/charm/play-all.cjs"
+  }
 }

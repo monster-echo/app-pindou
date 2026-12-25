@@ -1,0 +1,7 @@
+platform :ios, '15.0'
+install! 'cocoapods', :deterministic_uuids => true
+project 'Pindou.xcodeproj'
+target 'Pindou-mobile' do
+  pod 'Google-Mobile-Ads-SDK', '13.13.0'
+  pod 'GoogleUserMessagingPlatform', '3.1.0'
+end

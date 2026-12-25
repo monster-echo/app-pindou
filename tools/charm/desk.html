@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pindou · 关卡工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(1170px,94%);background:#f7f1df;font:16px/1.65 -apple-system,sans-serif;color:#482b22}header,nav,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #dfcdaa}h1,h2,p{margin:0}h1{font:italic 900 36px Georgia;color:#bb4537}h2{font-size:19px;margin:18px 0 10px}small,p{color:#79644e}button,select,input{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #e3d4bd;background:#fffcf2;color:#482b22}button,select{cursor:pointer}button:hover{border-color:#198176}button:disabled{opacity:.45;cursor:default}#save,.primary{background:#146963;color:white;border:none;font-weight:600}nav{margin:22px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:30px}section{background:#fffcf2;border-radius:22px;padding:0 23px 24px;min-width:0}#canvas{width:100%;border:10px solid #87c9bd;border-radius:20px;touch-action:none;cursor:crosshair}#palette{display:flex;gap:5px;flex-wrap:wrap;margin:13px 0}#palette button{padding:6px;width:36px;border-radius:50%;border:2px solid #84553729;font-weight:600}#palette .active{outline:3px solid #3c2618}#config{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#config input,#config select{width:100%;padding:8px}label{font-size:14px;font-weight:600}label.wide{grid-column:span 3}#report{padding:16px;background:#e1f3e9;color:#14554c;border-radius:12px;margin:14px 0;min-height:96px}#report.bad{background:#ffebd6;color:#913526}#route{font-size:16px;line-height:2}footer{padding:0 0 30px}#sim{padding:15px 0}#sim button{margin:5px 5px 0 0}#color{color:#146963}input:focus{outline-color:#16877c}@media(max-width:850px){main{grid-template-columns:1fr}section{padding:0 14px 15px}nav{gap:6px}}
+</style>
+<header><h1>Pindou</h1><b>关卡工作台　/　20 件作品</b><div class="bar"><input hidden type="file" id="file" accept=".json"><button id="load">导入图纸</button><button id="save">校验并导出全部</button></div></header>
+<nav><select id="level"></select><select id="round"></select><button id="undo">撤回编辑</button><span id="color"></span></nav>
+<main><section><h2>挂件点阵</h2><canvas id="canvas" width="720" height="720"></canvas><div id="palette"></div><p>选颜色后拖动涂色。点空格擦除。每一段都要有对应颜色的豆子。</p></section>
+<section><h2>供豆和目标</h2><div id="config"></div><small>从左向右填写颜色，每个字一束。每列最多四束，右区可留空。</small>
+<div id="report" role="status"></div>
+<h2>试走一局</h2><div id="sim"></div><div class="bar"><button id="back">退一步</button><button id="restart">重开</button><button id="solve" class="primary">走推荐步</button></div>
+<h2>最少暂存的走法</h2><p id="route"></p></section></main>
+<footer>仅编辑本地副本。导出时检查全部关卡的颜色、图纸和可解性。修改正式表后同步回放用例，并重新构建游戏。</footer>
+<!-- bundle --></html>

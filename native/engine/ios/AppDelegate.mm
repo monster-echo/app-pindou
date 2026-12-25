@@ -159,6 +159,19 @@
     [appDelegateBridge application:[UIApplication sharedApplication] didFinishLaunchingWithOptions:self.launchOptions];
 }
 
++ (void)impact:(NSString *)kind {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        static UIImpactFeedbackGenerator *light;
+        static UIImpactFeedbackGenerator *medium;
+        if (!light) light = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+        if (!medium) medium = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+        UIImpactFeedbackGenerator *generator = [kind isEqualToString:@"finish"] ? medium : light;
+        [generator impactOccurred];
+        [generator prepare];
+    });
+}
+
 + (void)hideLaunchOverlay:(NSString *)reason {
     dispatch_async(dispatch_get_main_queue(), ^{
         id appDelegate = [UIApplication sharedApplication].delegate;
@@ -224,3 +237,7 @@
 }
 
 @end
+
+#if TARGET_OS_SIMULATOR && __has_include(<GoogleMobileAds/GoogleMobileAds.h>)
+#import "CharmVideo.inc"
+#endif

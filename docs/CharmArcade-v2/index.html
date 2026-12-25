@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一束给谁？ · Pindou 关卡设计 02</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#fff8e8;color:#432821}header,footer,main{max-width:1110px;width:92%;margin:auto}header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:14px;padding:22px 0}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#105c56;text-underline-offset:5px}header{border-bottom:1px solid #462e2230}h1,h2,h3,p,figure,ol{margin:0}h1,h2{font-size:clamp(33px,4.3vw,60px);letter-spacing:-.045em;line-height:1.15;margin:14px 0 17px}h2{font-size:clamp(30px,3.4vw,44px)}small,header b{font:700 13px/1.6 ui-monospace,monospace;letter-spacing:1.6px;color:#ae382a}.puzzle{display:grid;grid-template-columns:minmax(0,365px) minmax(0,1fr);gap:clamp(28px,6vw,82px);align-items:start;padding:42px 0 54px;border-bottom:1px solid #462e2230}.puzzle figure{position:sticky;top:15px}img{display:block;width:100%;border-radius:21px;box-shadow:0 6px 20px #41180414}figcaption,.note{font-size:13px;color:#755a46;margin-top:13px}p,li{color:#62483b}b{color:#432821}.routes{margin:24px 0;padding:16px 22px;background:#faedcf;border-radius:18px}.flower .routes{background:#e0efe6}.routes p{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;padding:5px 0}.routes b{min-width:58px}.routes span{font-weight:650;letter-spacing:.03em}.routes hr{border:0;border-top:1px solid #3620112a}.routes em{font-style:normal;font-weight:700;color:#10635a}summary{cursor:pointer;font-weight:700;color:#12605a;padding:14px 18px}details{background:#fffef8;border:1px solid #e3d5ba;border-radius:14px;margin:10px 0}details[open] summary{border-bottom:1px solid #f1e7d6}details p{margin:14px 18px}ol{padding:12px 24px 16px 40px}li+li{margin-top:8px}h3{font-size:18px}.rounds{padding:44px 0}section+section small{color:#186557}.list{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0}.list article{padding:20px;border-radius:15px;background:#f8ebcf}.list article:nth-child(even){background:#dfefe8}.list p{font-size:14px;margin:10px 0}.go{display:inline-block;padding:12px 20px;background:#115d55;color:white;border-radius:28px;font-weight:650;text-decoration:none}footer{border-top:1px solid #462e2230;color:#765641}a:focus-visible,summary:focus-visible{outline:3px solid #c03625}
+@media(max-width:870px){.puzzle{grid-template-columns:34% minmax(0,1fr);gap:24px}.list{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.puzzle{display:flex;flex-direction:column;padding:22px 0 32px;gap:18px}.puzzle figure{position:static;width:min(76vw,285px);margin:auto}.puzzle article{width:100%}.routes{padding:11px 13px;font-size:14px}.routes p{gap:8px}.routes b{min-width:44px}.list{grid-template-columns:1fr}header,footer{padding:16px 0}figcaption{text-align:center}nav{gap:14px}summary{padding:14px 12px}}
+</style>
+<header><b>PINDOU　/　DESIGN 02</b><nav><a href="#buns">双猫面包</a><a href="#tulips">花房</a><a href="levels.html">20 关解法</a><a href="../CharmArcade-v1/index.html">全套界面</a></nav></header>
+<main>
+<section class="puzzle" id="buns">
+<figure><a href="10-buns.jpg"><img src="10-buns.jpg" width="756" height="1344" style="height:auto" alt="第十关，两只小猫各有一个金色缺口，底部的两个暂存位均为空"></a><figcaption>第 10 关 · 双猫面包　/　设计原稿</figcaption></figure>
+<article><small>01　/　面包柜　·　两格空位</small>
+<h1>第一束金豆，<br>给哪只猫？</h1>
+<p>只能拿每列最上面一束。两只猫都想要，就由你选。暂时用不上的豆可以放进圆槽，轮到它时会自己飞回去。<b>圆槽满了，能直接拼的豆照样可以拿。</b></p>
+<div class="routes"><p><b>左猫</b><span>金 → 粉 → 白 → 紫</span></p><p><b>右猫</b><span>金 → 棕 → 红 → 蓝 → 绿</span></p><hr>
+<p><b>左列</b><span>金 → 粉 → 棕</span></p><p><b>中列</b><span>白 → 紫 → 金</span></p><p><b>右列</b><span>绿 → 蓝 → 红</span></p></div>
+<h3>先想好下一步，再展开看结果</h3>
+<details><summary>我选左猫</summary><p>左列连取金、粉。中列的白和紫正好补完左猫，第二束金也露出来了。补右猫的金和棕，把绿、蓝依次暂存。取红时，蓝和绿会接连飞回右猫。</p></details>
+<details><summary>我选右猫</summary><ol><li>先别急着挖棕色。把中列的白和紫都存起来。</li><li>两格全满，但第二束金已经能直接给左猫。</li><li>再取左列的粉，白和紫一起回填。两个空位都回来了。</li><li>右猫补棕，暂存绿、蓝，最后取红。两次连锁收工。</li></ol></details>
+<details><summary>如果先给右猫，再挪粉取棕呢？</summary><p>暂存里压着粉，只剩一个空位。左猫要的金和右猫要的红，上面都压着两束豆。此时还能暂存一次，却已走不通。免费退到右猫刚拿到金豆的时刻，再试中列。</p></details>
+<p class="note">这是一道纸面题。两列里的金色按同色处理，成品需统一色值。点图可看原尺寸。</p>
+</article></section>
+<section class="puzzle flower" id="tulips">
+<figure><a href="20-tulips.jpg"><img src="20-tulips.jpg" width="756" height="1344" style="height:auto" alt="第二十关，两朵粉色郁金香，左侧暂存位已有一束白色"></a><figcaption>第 20 关 · 郁金香花洒　/　内圈第一步后</figcaption></figure>
+<article><small>02　/　温室花房　·　只剩一格</small>
+<h2>同样的办法，还管用吗？</h2>
+<p>刚才挪走了左列的白豆，露出一束粉。两朵花都要粉，左花还会用掉暂存的白豆。先想一想，<b>哪朵花能让你拿到第二束粉？</b></p>
+<div class="routes"><p><b>左花</b><span>粉 → 棕 → 白 → 白 → 红</span></p><p><b>右花</b><span>粉 → 绿 → 金 → 蓝 → 紫</span></p><hr>
+<p><b>左列</b><span>粉 → 绿 → 棕</span></p><p><b>中列</b><span>金 → 蓝 → 粉</span></p><p><b>右列</b><span>白 → 红 → 紫</span></p><p><b>暂存</b><em>白　·　空</em></p></div>
+<details><summary>我先补左花，想用掉暂存的白豆</summary><p>为了拿棕，得先存绿。白豆确实飞回去了，绿却还留在槽里。就算把左花做完，中列的金、蓝也需要两格才能移开。绿在等右花的粉，粉被金、蓝压住。退回选花这一步即可。</p></details>
+<details><summary>我先补右花，想露出第二束粉</summary><p>右花接着要绿、金、蓝。取完这三束，中列的粉就露出来了。左花接粉和棕，暂存的白自动回到壶身。右列依次取白、红、紫，一格都不用再借。</p></details>
+<p class="note">本题的颜色顺序已列全。正式画面需补上花瓣的下一色标记和完整预览。原稿进度条仅示意。</p>
+</article></section>
+<section class="rounds"><small>03　/　20 件作品　·　30 段纸面推演</small><h2>每五件，换一次判断</h2>
+<div class="list"><article><small>01 – 05</small><h3>早餐上桌</h3><p>看懂哪个颜色能放，第一次在满槽时继续取豆。</p><b>收藏金扣</b></article><article><small>06 – 10</small><h3>面包柜</h3><p>同色出现两次。决定谁先拿，也决定谁能腾出空间。</p><b>装上面包篮挂杆</b></article><article><small>11 – 15</small><h3>夜班汽水吧</h3><p>外轮廓和内圈分两段完成，第二段可独立重试。</p><b>点亮整扇橱窗</b></article><article><small>16 – 20</small><h3>温室花房</h3><p>供豆列变长。提前看清下一束，给关键颜色留位置。</p><b>布置温室窗台</b></article></div>
+<a class="go" href="levels.html">展开 20 关完整走法 ↗</a><p class="note">静态审稿 · 未接入游戏，未跑求解器和玩家盲测。前 20 关按全程无广告设计。</p></section>
+</main><footer><span>NORTHEND GAMES　/　Pindou 02</span><nav><a href="README.md">关卡原文</a><a href="prompts.md">母稿记录</a><a href="https://flow.google.com/project/51a1b6ef-9388-4b3b-8c7d-dce9effd9534">Flow 工程 ↗</a></nav></footer></html>

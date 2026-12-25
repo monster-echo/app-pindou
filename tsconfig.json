@@ -1,4 +1,5 @@
 {
+  "include": ["assets/scripts/**/*.ts"],
   "extends": "./temp/tsconfig.cocos.json",
   "compilerOptions": {
     "lib": ["ES2017", "DOM"],
