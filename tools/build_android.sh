@@ -119,6 +119,8 @@ set_prop() {
 
 echo "== patch gradle.properties / manifest"
 python3 "$ROOT/tools/charm/patch-native.py"
+# Override the Cocos template launcher on both debug and release builds.
+cp -R "$ROOT/native/android/res/." "$ROOT/native/engine/android/res/"
 set_prop PROP_TARGET_SDK_VERSION "$TARGET_SDK"
 set_prop PROP_MIN_SDK_VERSION "$MIN_SDK"
 set_prop PROP_APP_ABI "$APP_ABI"

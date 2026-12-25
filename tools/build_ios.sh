@@ -23,7 +23,7 @@ ASC_KEY_PATH="${ASC_KEY_PATH:-}"
 ASC_KEY_ID="${ASC_KEY_ID:-3A864HP66K}"
 ASC_ISSUER="${ASC_ISSUER:-3c721bed-bf99-4f67-891f-5ae3b78bc7ac}"
 PRIVACY="$ROOT/tools/ios/PrivacyInfo.xcprivacy"
-DEFAULT_ICON="$ROOT/native/engine/ios/Images.xcassets/AppIcon.appiconset/1024.png"
+DEFAULT_ICON="$ROOT/settings/app_icon_1024.png"
 ICON_SRC="${ICON_SRC:-$DEFAULT_ICON}"
 IOS_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET:-15.0}"
 IOS_EXTRA_CXXFLAGS='$(inherited) -Wno-error=invalid-specialization -Wno-error=enum-constexpr-conversion -Wno-error=deprecated-declarations -Wno-error=deprecated-non-prototype'
