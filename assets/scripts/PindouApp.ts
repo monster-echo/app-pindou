@@ -63,7 +63,8 @@ export class PindouApp extends Component {
             this.resize();
             this.show('home');
             this.schedule(() => this.workshop?.pollVideo(), 0.35);
-            view.on('canvas-resize', this.resize, this);
+            view.on('canvas-resize', this.queueLayout, this);
+            this.queueLayout();
             game.on(Game.EVENT_HIDE, this.hide, this);
             game.on(Game.EVENT_SHOW, this.resume, this);
             if (sys.isNative && sys.os === sys.OS.IOS)
@@ -81,8 +82,20 @@ export class PindouApp extends Component {
             n.on(Node.EventType.TOUCH_END, () => game.restart());
         }
     }
+    // Window and OS insets can settle on different frames, especially in split view.
+    private queueLayout() {
+        this.unschedule(this.reflow);
+        this.scheduleOnce(this.reflow, 0.08);
+    }
+    private reflow() {
+        const previous = this.table.extraHeight;
+        this.resize();
+        // The header, charm and tray have their own offsets inside the scaled root.
+        if (previous !== this.table.extraHeight) this.workshop?.reflowBlocks();
+    }
     private resize() {
         const win = screen.windowSize;
+        if (win.width <= 0 || win.height <= 0) return;
         view.setDesignResolutionSize(
             750,
             1334,
@@ -91,11 +104,28 @@ export class PindouApp extends Component {
                 : ResolutionPolicy.FIXED_HEIGHT,
         );
         const vis = view.getVisibleSize(),
-            rect = sys.getSafeAreaRect();
+            rect = sys.getSafeAreaRect(false);
+        if (sys.isNative && sys.os === sys.OS.ANDROID) {
+            try {
+                const inset = (method: string) =>
+                    native.reflection.callStaticMethod('com/cocos/game/AppActivity', method, '()I') /
+                    view.getScaleY();
+                // Intersect with the gesture-safe band, without counting a cutout twice.
+                const bottom = Math.max(rect.y, inset('homeGestureInset'));
+                const top = Math.min(rect.y + rect.height, vis.height - inset('topGestureInset'));
+                if (top > bottom) {
+                    rect.height = top - bottom;
+                    rect.y = bottom;
+                }
+            } catch {
+                // Older native hosts expose only the engine's cutout rectangle.
+            }
+        }
+        if (rect.width <= 0 || rect.height <= 0) return;
         (this.node.getComponent(UITransform) || this.node.addComponent(UITransform)).setContentSize(vis);
         const scale = Math.min(1, rect.width / 750, rect.height / 1334);
-        this.table.extraHeight = Math.min(108, Math.max(0, (rect.height / (scale || 1) - 1334) / 2));
-        this.table.root.setScale(scale || 1, scale || 1, 1);
+        this.table.extraHeight = Math.min(108, Math.max(0, (rect.height / scale - 1334) / 2));
+        this.table.root.setScale(scale, scale, 1);
         this.table.root.setPosition(
             rect.x + rect.width / 2 - vis.width / 2,
             rect.y + rect.height / 2 - vis.height / 2,
@@ -149,9 +179,10 @@ export class PindouApp extends Component {
         this.feedback.hide(false);
         this.resize();
         this.workshop?.draw();
+        this.queueLayout();
     }
     protected onDestroy() {
-        view.off('canvas-resize', this.resize, this);
+        view.off('canvas-resize', this.queueLayout, this);
         game.off(Game.EVENT_HIDE, this.hide, this);
         game.off(Game.EVENT_SHOW, this.resume, this);
     }

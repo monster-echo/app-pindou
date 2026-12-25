@@ -148,6 +148,9 @@ export class Workshop {
         this.reset();
         if (!this.r.pending && !this.r.blocks?.stuck && this.r.stage !== 'done') this.pause = true;
     }
+    reflowBlocks() {
+        if (this.r.blocks && this.r.stage === 'play' && this.t.root.children.length) this.draw();
+    }
     draw() {
         const { t, r } = this;
         this.revision++;

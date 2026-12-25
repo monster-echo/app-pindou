@@ -235,6 +235,66 @@ async function playThrough(p, r, save, tap, snap, wait) {
     await snap('level2');
     console.log('Cleared, pressed, peeled, unlocked', b.state.moves);
 }
+async function safeArea(browser) {
+    const p = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        locale: 'zh-CN',
+        deviceScaleFactor: 2,
+    });
+    const errors = [];
+    p.on('pageerror', (error) => errors.push(error.message));
+    try {
+        await p.goto(url);
+        await p.waitForTimeout(3000);
+        await p.touchscreen.tap(195, 637);
+        await p.waitForTimeout(500);
+        // Use the same CSS variables that Cocos reads from env(safe-area-inset-*).
+        // Resize a running game both ways. A fresh page would mask stale header offsets.
+        for (const [width, height, top, bottom, left, right] of [
+            [917, 955, 0, 0, 0, 0],
+            [375, 667, 24, 24, 0, 0],
+            [393, 852, 59, 34, 0, 0],
+            [390, 844, 48, 28, 32, 0],
+        ]) {
+            await p.evaluate((edges) => {
+                for (const [name, n] of Object.entries(edges))
+                    document.documentElement.style.setProperty('--safe-' + name, n + 'px');
+            }, { top, bottom, left, right });
+            await p.setViewportSize({ width, height });
+            await p.waitForTimeout(550);
+            const w = width - left - right, h = height - top - bottom;
+            const z = Math.min(w / 750, h / 1334);
+            const extra = Math.min(108, Math.max(0, (h / z - 1334) / 2));
+            const tap = (x, y) => p.touchscreen.tap(left + w / 2 + (x - 375) * z, top + h / 2 + (y - 667) * z);
+            const path = dir + 'safe-' + width + '.png';
+            await p.screenshot({ path, scale: 'css' });
+            await tap(71, 52 - 0.77 * extra);
+            await p.waitForTimeout(210);
+            // The pause overlay dims the desk. A clipped or stale hit target leaves it bright.
+            const pixel = await require('sharp')(await p.screenshot({ scale: 'css' }))
+                .extract({ left: Math.round(left + w / 2), top: top + 5, width: 1, height: 1 })
+                .raw().toBuffer();
+            assert(pixel[0] < 200, 'pause target missed at ' + width);
+            await tap(375, 541);
+            await p.waitForTimeout(410);
+            if (width === 390) {
+                await p.touchscreen.tap(left + w * 0.22, height - 5);
+                await tap(412, 779);
+                const moves = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).drafts[0].blocks.moves, key);
+                assert.equal(await moves(), 0, 'home gesture selected a piece');
+                await tap(165, 1213 + 0.42 * extra);
+                await tap(412, 779);
+                await p.waitForTimeout(550);
+                assert.equal(await moves(), 1, 'tray or board touch offset');
+            }
+        }
+        assert.deepEqual(errors, []);
+        console.log('safeArea OK');
+    } finally {
+        await p.close();
+    }
+}
 (async () => {
     const browser = await chromium.launch({
         channel: process.env.PINDOU_BROWSER || 'chrome',
@@ -243,8 +303,9 @@ async function playThrough(p, r, save, tap, snap, wait) {
     try {
         for (const mode of process.argv.length > 2
             ? process.argv.slice(2)
-            : ['video', 'retry', 'offline', 'opening2', 'opening3', 'opening4', 'opening5', 'play'])
-            await exercise(browser, mode, ...(mode === 'offline' ? [768, 1024] : []));
+            : ['video', 'retry', 'offline', 'opening2', 'opening3', 'opening4', 'opening5', 'play', 'safe'])
+            if (mode === 'safe') await safeArea(browser);
+            else await exercise(browser, mode, ...(mode === 'offline' ? [768, 1024] : []));
     } finally {
         await browser.close();
     }

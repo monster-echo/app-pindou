@@ -35,6 +35,35 @@ public class AppActivity extends CocosActivity {
 
     private static java.lang.ref.WeakReference<AppActivity> active = new java.lang.ref.WeakReference<>(null);
 
+    // Cocos 3.8 reports display cutouts only. Cache gesture insets on
+    // the UI thread so JSB can read physical pixels without touching the view.
+    private static volatile int homeInset, topInset;
+
+    public static int homeGestureInset() {
+        return homeInset;
+    }
+
+    public static int topGestureInset() {
+        return topInset;
+    }
+
+    private void updateGestureInset() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return;
+        android.view.WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+        if (insets == null) return;
+        android.graphics.Insets gestures = android.os.Build.VERSION.SDK_INT >= 30
+            ? insets.getInsets(android.view.WindowInsets.Type.mandatorySystemGestures())
+            : insets.getMandatorySystemGestureInsets();
+        homeInset = gestures.bottom;
+        topInset = gestures.top;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) updateGestureInset();
+    }
+
     public static void impact(String kind) {
         AppActivity host = active.get();
         if (host == null) return;
@@ -51,6 +80,8 @@ public class AppActivity extends CocosActivity {
         super.onCreate(savedInstanceState);
         active = new java.lang.ref.WeakReference<>(this);
         SDKWrapper.shared().init(this);
+        getWindow().getDecorView().addOnLayoutChangeListener(
+            (v, l, t, r, b, oldL, oldT, oldR, oldB) -> updateGestureInset());
 
     }
 

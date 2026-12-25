@@ -81,7 +81,8 @@ export class BlockView {
         t.hit('Pause', 71, 52 - top, 126, 102, () => {
             if (!this.busy && !this.drag) this.actions.pause();
         });
-        const input = t.node('BlockInput', 375, 899, 900, 1250);
+        const bottom = 1334 + t.extraHeight;
+        const input = t.node('BlockInput', 375, (274 + bottom) / 2, 750, bottom - 274);
         input.on(Node.EventType.TOUCH_START, this.start, this);
         input.on(Node.EventType.TOUCH_MOVE, this.move, this);
         input.on(Node.EventType.TOUCH_END, this.end, this);
