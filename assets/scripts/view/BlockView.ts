@@ -1,5 +1,6 @@
 import { EventTouch, Node, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import { Blocks, dimensions, hues, Piece, shapes } from '../charm/Blocks';
+import { snapCell } from '../charm/BlockSnap';
 import { pattern } from '../charm/Pattern';
 import { Level } from '../charm/Rules';
 import { Table, ink, milk } from './Table';
@@ -257,17 +258,17 @@ export class BlockView {
         const pitch = Math.min(55, 170 / size.w, 146 / size.h);
         // Lift a dragged piece ahead of the fingertip. A second tap on the board targets the exact cell.
         const y = p.y - (d.origin.y >= 1098 ? 92 : 0);
-        const col = Math.round((p.x - 112.5) / 75 - (size.w - 1) / 2 + 0.015);
-        const row = Math.round((y - 465) / 78.5 - (size.h - 1) / 2 + 0.015);
-        const at = col < 0 || col > 7 || row < 0 || row > 7 ? -1 : row * 8 + col;
-        const plan = b.plan(d.slot, at);
-        const dest = plan ? atCell(piece.shape, at) : { x: p.x, y };
+        const col = (p.x - 112.5) / 75 - (size.w - 1) / 2;
+        const row = (y - 465) / 78.5 - (size.h - 1) / 2;
+        const at = snapCell(b.state.grid, piece.shape, col, row, d.at);
+        const dest = at >= 0 ? atCell(piece.shape, at) : { x: p.x, y };
         Tween.stopAllByTarget(d.node);
         d.node.setPosition(position(dest.x, dest.y));
         d.node.setScale(72 / pitch, 75 / pitch, 1);
-        if (d.at === (plan ? at : -1)) return;
+        if (d.at === at) return;
         this.unmark();
-        d.at = plan ? at : -1;
+        d.at = at;
+        const plan = at >= 0 ? b.plan(d.slot, at) : null;
         if (plan) {
             for (const i of plan.removed) if (!plan.placed.includes(i)) this.mark(i, 111);
             for (const i of plan.placed) this.mark(i, 245);

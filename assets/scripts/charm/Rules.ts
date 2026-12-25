@@ -48,7 +48,7 @@ export const colors: Record<string, string> = {
     R: 'F15250',
     T: '4ED9CC',
     P: 'FF97AD',
-    W: 'FFF6DD',
+    W: 'FFFFFF',
     O: 'F7853C',
     G: 'FDB44B',
     D: '803F29',

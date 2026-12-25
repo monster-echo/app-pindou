@@ -153,8 +153,15 @@ async function exercise(browser, mode, width = 390, height = 844) {
                     type,
                     touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [point(x, y)],
                 });
+            // The first three-bead gap is centered at (412.5, 779), with a 92-unit finger lift.
+            // Aiming a full cell to the right must still reject the blocked placement.
             await touch('touchStart', 165, 1240);
-            await touch('touchMove', 414, 870);
+            await touch('touchMove', 488, 871);
+            await touch('touchEnd');
+            await wait(210);
+            assert.equal((await save()).drafts[0].blocks.moves, 0);
+            await touch('touchStart', 165, 1240);
+            await touch('touchMove', 464, 871);
             await wait(110);
             await snap('preview');
             await touch('touchCancel');
@@ -162,9 +169,14 @@ async function exercise(browser, mode, width = 390, height = 844) {
             assert.equal((await save()).drafts[0].blocks.moves, 0);
             await touch('touchStart', 165, 1240);
             for (let k = 1; k <= 8; k++) {
-                await touch('touchMove', 165 + 31 * k, 1240 - 46 * k);
+                await touch('touchMove', 165 + 37 * k, 1240 - 46 * k);
                 await wait(25);
             }
+            // Approach 0.69 cells off center, then drift to 0.85 cells on release.
+            await touch('touchMove', 464, 871);
+            await wait(90);
+            await touch('touchMove', 476, 871);
+            await wait(55);
             await touch('touchEnd');
             await wait(240);
             await snap('flight');

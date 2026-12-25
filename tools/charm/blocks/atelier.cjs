@@ -146,13 +146,21 @@ async function pack() {
         .raw()
         .toBuffer();
     // Re-light the physical bead using the very same palette as the pixel pattern.
+    // A white bead reflects soft skylight in its rim and bore instead of a neutral gray shadow.
+    const whiteShadow = [60, 89, 115];
     for (const [id, rgb] of Object.entries(colors)) {
         const data = Buffer.from(remap);
         for (let i = 0; i < data.length; i += 4) {
             const shade = Math.min(1.19, (remap[i + 1] + remap[i + 2]) / 375);
             const glint = Math.max(0, (remap[i] - 62) / 193);
-            for (let k = 0; k < 3; k++)
-                data[i + k] = Math.min(255, Math.round(rgb[k] * shade * (1 - glint) + 255 * glint));
+            if (id === 'W') {
+                const shadow = Math.max(0, 1 - shade * 0.97) * (1 - glint) * (1 - 0.26 * shade);
+                for (let k = 0; k < 3; k++)
+                    data[i + k] = Math.round(rgb[k] + (whiteShadow[k] - rgb[k]) * shadow);
+            } else {
+                for (let k = 0; k < 3; k++)
+                    data[i + k] = Math.min(255, Math.round(rgb[k] * shade * (1 - glint) + 255 * glint));
+            }
         }
         await put('tone' + id, sharp(data, { raw: { width: 141, height: 141, channels: 4 } }).resize(90, 90));
     }

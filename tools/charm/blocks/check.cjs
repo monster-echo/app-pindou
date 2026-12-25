@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { Run } = require('../../../.tmp/rules/Run');
 const { Blocks, shapes, fits } = require('../../../.tmp/rules/Blocks');
+const { snapCell } = require('../../../.tmp/rules/BlockSnap');
 const { Progress } = require('../../../.tmp/rules/Progress');
 const levels = require('../../../assets/resources/levels/blocks.json');
 const { pattern } = require('../../../.tmp/rules/Pattern');
@@ -10,6 +11,23 @@ assert(!fits(empty, 4, 56));
 assert(!fits(empty, 7, -1));
 assert(fits(empty, 7, 54));
 assert(fits(empty, 0, 63));
+// Off-centre aim, release drift, blocked cells, and switching between neighbouring holes.
+const gap = new Run(levels[0]).blocks.state.grid;
+assert.equal(snapCell(gap, 3, 3.7, 4, -1), 35);
+assert.equal(snapCell(gap, 3, 3.86, 4, -1), -1);
+assert.equal(snapCell(gap, 3, 3.86, 4, 35), 35);
+assert.equal(snapCell(gap, 3, 4, 4, 35), -1);
+assert.equal(snapCell(empty, 5, -0.72, 2, -1), 16);
+assert.equal(snapCell(empty, 5, 6.52, 6.51, -1), 54);
+assert.equal(snapCell(empty, 0, -1, 3, -1), -1);
+assert.equal(snapCell(empty, 0, 3.54, 2, 19), 19);
+assert.equal(snapCell(empty, 0, 3.65, 2, 19), 20);
+assert.equal(snapCell(empty, 0, 3.46, 2, 20), 20);
+assert.equal(snapCell(empty, 0, 3, Infinity, 20), -1);
+for (let shape = 0; shape < shapes.length; shape++)
+    for (let at = 0; at < 64; at++)
+        if (fits(empty, shape, at))
+            assert.equal(snapCell(empty, shape, at % 8, Math.floor(at / 8), -1), at);
 const legal = (b) =>
     b.state.hand.flatMap((p, slot) =>
         !p
