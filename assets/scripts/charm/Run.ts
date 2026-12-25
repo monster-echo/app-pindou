@@ -1,8 +1,10 @@
+import { Blocks, BlockSave } from './Blocks';
 import { tubeRoute } from './Tubes';
 import { Board, Level, Move, start, moves, finished } from './Rules';
 import { Solver } from './Solver';
 export type Stage = 'play' | 'press' | 'peel' | 'done';
 export interface Snapshot {
+    blocks?: BlockSave;
     turns: number[];
     extra?: boolean;
     pending?: string;
@@ -10,6 +12,7 @@ export interface Snapshot {
     peel: number;
 }
 export class Run {
+    blocks?: Blocks;
     part = 0;
     board: Board;
     history: { part: number; board: Board; choice: number }[] = [];
@@ -22,20 +25,34 @@ export class Run {
         public level: Level,
         saved?: Snapshot,
     ) {
-        this.board = start(level.rounds[0]);
+        if (level.blocks !== undefined) {
+            if (saved && (!saved.blocks || saved.extra)) throw Error('Invalid puzzle save');
+            this.blocks = new Blocks(
+                level.blocks,
+                level.art.join('').replace(/\./g, '').length,
+                saved?.blocks,
+            );
+            if (saved?.pending && (this.blocks.state.revived || !this.blocks.stuck))
+                throw Error('Invalid revive');
+            this.board = { held: '', lanes: [], paths: [] };
+        } else this.board = start(level.rounds[0]);
         this.extra = saved?.extra === true;
         this.pending = saved?.pending;
         if (this.pending && (!/^[a-z0-9-]{8,64}$/.test(this.pending) || this.extra))
             throw Error('Invalid request');
         this.solvers = level.rounds.map((r) => new Solver(this.capacity(r.slots)));
         if (saved) {
-            if (!Array.isArray(saved.turns) || (!this.board.tubes && saved.turns.length > 24))
+            if (
+                (this.blocks && saved.turns?.length) ||
+                !Array.isArray(saved.turns) ||
+                (!this.board.tubes && saved.turns.length > 24)
+            )
                 throw Error('Invalid turn log');
             for (const choice of saved.turns) this.commit(choice);
             if (
                 !Array.isArray(saved.heat) ||
                 saved.heat.some((v) => !Number.isInteger(v) || v < 0 || v >= 16) ||
-                (saved.heat.length && !finished(this.board)) ||
+                (saved.heat.length && (this.blocks ? !this.blocks.complete : !finished(this.board))) ||
                 !(saved.peel >= 0 && saved.peel <= 1)
             )
                 throw Error('Invalid press');
@@ -45,7 +62,7 @@ export class Run {
         }
     }
     get stage(): Stage {
-        return !finished(this.board)
+        return (this.blocks ? !this.blocks.complete : !finished(this.board))
             ? 'play'
             : this.heat.size < 16
               ? 'press'
@@ -73,6 +90,7 @@ export class Run {
         return this.solvers[this.part].evaluate(this.board);
     }
     canRescue() {
+        if (this.blocks) return !this.blocks.state.revived && this.blocks.stuck;
         return (
             this.stage === 'play' &&
             this.slots === 2 &&
@@ -82,7 +100,13 @@ export class Run {
         );
     }
     beginRescue(levelIndex: number, request: string) {
-        if (levelIndex < 5 || this.pending || !this.canRescue()) return false;
+        if (
+            !/^[a-z0-9-]{8,64}$/.test(request) ||
+            (this.blocks ? this.blocks.index !== levelIndex : levelIndex < 5) ||
+            this.pending ||
+            !this.canRescue()
+        )
+            return false;
         this.pending = request;
         return true;
     }
@@ -90,12 +114,16 @@ export class Run {
         if (!request || request !== this.pending) return false;
         this.pending = undefined;
         if (!earned || !this.canRescue()) return false;
+        if (this.blocks) return this.blocks.revive();
         this.extra = true;
         this.solvers = this.level.rounds.map((r) => new Solver(this.capacity(r.slots)));
         return true;
     }
     save(): Snapshot {
         return {
+            ...(this.blocks
+                ? { blocks: { ...this.blocks.state, hand: this.blocks.state.hand.slice() } }
+                : {}),
             ...(this.extra ? { extra: true } : {}),
             ...(this.pending ? { pending: this.pending } : {}),
             turns: this.history.map((t) => t.choice),
@@ -124,6 +152,13 @@ export class Run {
         while (this.history.length && !isFinite(this.advice.cost)) this.undo();
     }
     retryPart() {
+        if (this.blocks) {
+            this.blocks = new Blocks(this.blocks.index, this.blocks.goal);
+            this.pending = undefined;
+            this.heat.clear();
+            this.peel = 0;
+            return;
+        }
         if (this.stage === 'done') return;
         while (this.history.length && this.history[this.history.length - 1].part === this.part) this.undo();
     }

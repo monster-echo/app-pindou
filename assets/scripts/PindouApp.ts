@@ -38,13 +38,19 @@ export class PindouApp extends Component {
                 new Promise<any>((ok, fail) =>
                     resources.load(path, JsonAsset, (err, asset) => (err ? fail(err) : ok(asset.json))),
                 );
-            const [levels, frames, image] = await Promise.all([
+            const [legacy, frames, image, blocks, blockFrames, blockImage] = await Promise.all([
                 json('levels/levels'),
                 json('charm/frames'),
                 new Promise<ImageAsset>((ok, fail) =>
                     resources.load('charm/sheet', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
                 ),
+                json('levels/blocks'),
+                json('charm/blocks'),
+                new Promise<ImageAsset>((ok, fail) =>
+                    resources.load('charm/blocks', ImageAsset, (err, img) => (err ? fail(err) : ok(img))),
+                ),
             ]);
+            const levels = legacy[0]?.rounds[0]?.tubes ? legacy : blocks;
             this.levels = levels;
             this.progress = new Progress(
                 levels,
@@ -53,6 +59,7 @@ export class PindouApp extends Component {
             );
             this.feedback = new Feedback(this.node, this.progress.profile);
             this.table = new Table(this.node, image, frames, this.feedback);
+            this.table.addAtlas(blockImage, blockFrames);
             this.resize();
             this.show('home');
             this.schedule(() => this.workshop?.pollVideo(), 0.35);
@@ -87,6 +94,7 @@ export class PindouApp extends Component {
             rect = sys.getSafeAreaRect();
         (this.node.getComponent(UITransform) || this.node.addComponent(UITransform)).setContentSize(vis);
         const scale = Math.min(1, rect.width / 750, rect.height / 1334);
+        this.table.extraHeight = Math.min(108, Math.max(0, (rect.height / (scale || 1) - 1334) / 2));
         this.table.root.setScale(scale || 1, scale || 1, 1);
         this.table.root.setPosition(
             rect.x + rect.width / 2 - vis.width / 2,
@@ -119,9 +127,9 @@ export class PindouApp extends Component {
         const run = this.progress.open(i);
         this.workshop = new Workshop(this.table, run, i, this.progress.profile.lang, {
             save: () => this.progress.record(i, run),
-            eligible: () => !this.progress.warning && !this.progress.profile.cooldown,
+            eligible: () => !this.progress.warning && (!!run.blocks || !this.progress.profile.cooldown),
             shown: () => {
-                this.progress.profile.cooldown = 4;
+                if (!run.blocks) this.progress.profile.cooldown = 4;
             },
             mute: (value) => this.feedback.mute(value),
             home: () => this.show('home'),

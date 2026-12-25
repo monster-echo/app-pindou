@@ -8,7 +8,7 @@ export interface Cell {
     step: number;
 }
 export function pattern(l: Level): Cell[] {
-    const limit = l.rounds[0]?.tubes ? 64 : 24;
+    const limit = l.blocks !== undefined || l.rounds[0]?.tubes ? 64 : 24;
     if (!l.art.length || !l.art[0] || l.art.length > limit || l.art[0].length > limit)
         throw Error('Invalid pattern size');
     const width = l.art[0].length,
@@ -24,6 +24,7 @@ export function pattern(l: Level): Cell[] {
             cells.push({ x, y, color, part: -1, side: -1, step: -1 });
         });
     });
+    if (l.blocks !== undefined) return cells;
     if (l.rounds[0]?.tubes) {
         // Allocate the physical holes once. No ordering between colors in a tray.
         l.rounds.forEach((round, part) => {

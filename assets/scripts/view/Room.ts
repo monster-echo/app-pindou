@@ -189,7 +189,7 @@ export class Room {
         const album = page === 'album';
         const pages = Math.ceil(this.list.length / 5),
             inGroup = Math.min(5, this.list.length - group * 5);
-        const section = this.label(group === 3 ? 'garden' : 'diner');
+        const section = this.label(this.list[0].blocks !== undefined ? 'collection' : group === 3 ? 'garden' : 'diner');
         if (album && this.p.completed >= (group + 1) * 5)
             t.button('Display', section + '   ›', 375, 254, 448, 84, aqua, () => show('display', group));
         else

@@ -1,3 +1,4 @@
+import { BlockView } from './BlockView';
 import { drawTubes } from './TubeView';
 import { bindLane, scatter, Point } from './BeadMotion';
 import { Label, EventTouch, Node, Sprite, tween, UIOpacity, UITransform, Vec3 } from 'cc';
@@ -38,12 +39,39 @@ export class Workshop {
     private reward = new RewardVideo();
     private checking = false;
     private rewarded = false;
+    private nextLoad = 0;
+    private attempts = 0;
+    // Bound retries per attempt even when the offline fallback remains open.
+    private loadRevive() {
+        const b = this.r.blocks;
+        if (!b || b.complete || b.state.revived || this.r.pending || !this.hooks.eligible()) return;
+        if (this.attempts >= 4 || Date.now() < this.nextLoad) return;
+        if (this.reward.ready()) {
+            this.nextLoad = Date.now() + 15000;
+            return;
+        }
+        this.reward.load();
+        this.nextLoad = Date.now() + [15000, 30000, 60000, 120000][this.attempts++];
+    }
+    private restart() {
+        this.r.retryPart();
+        this.attempts = 0;
+        this.nextLoad = 0;
+        this.pause = false;
+        this.refresh();
+        this.loadRevive();
+    }
     private slotX(i: number) {
         return 375 + (i - (this.r.slots - 1) / 2) * 130;
     }
     private requestVideo() {
         const r = this.r;
-        if (!this.hooks.eligible() || !this.reward.ready() || r.pending) return;
+        if (!this.hooks.eligible() || r.pending) return;
+        if (!this.reward.ready()) {
+            this.loadRevive();
+            this.draw();
+            return;
+        }
         const token = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         if (!r.beginRescue(this.id, token)) return;
         this.hooks.save();
@@ -58,7 +86,7 @@ export class Workshop {
         this.hooks.mute(false);
         if (this.rewarded) {
             this.hooks.shown();
-            this.hint = r.advice.best;
+            if (!r.blocks) this.hint = r.advice.best;
         }
         this.hooks.save();
         this.draw();
@@ -67,7 +95,10 @@ export class Workshop {
         if (this.r.pending) {
             const result = this.reward.status(this.r.pending);
             if (result !== 'showing') this.finishVideo(result === 'earned');
-        } else if (this.checking && this.reward.ready()) this.draw();
+        } else if (!this.pause) {
+            if (this.r.blocks && Date.now() >= this.nextLoad) this.loadRevive();
+            if (this.checking && this.reward.ready()) this.draw();
+        }
     }
     constructor(
         private t: Table,
@@ -77,7 +108,15 @@ export class Workshop {
         private hooks: Hooks,
     ) {
         this.cells = pattern(r.level);
-        if (id >= 5 && r.stage === 'play' && r.slots === 2 && hooks.eligible() && !r.pending)
+        if (r.blocks) this.loadRevive();
+        else if (
+            !r.blocks &&
+            id >= 5 &&
+            r.stage === 'play' &&
+            r.slots === 2 &&
+            hooks.eligible() &&
+            !r.pending
+        )
             this.reward.load();
     }
     private txt(id: Word) {
@@ -107,7 +146,7 @@ export class Workshop {
     hide() {
         this.revision++;
         this.reset();
-        if (!this.r.pending && this.r.stage !== 'done') this.pause = true;
+        if (!this.r.pending && !this.r.blocks?.stuck && this.r.stage !== 'done') this.pause = true;
     }
     draw() {
         const { t, r } = this;
@@ -116,6 +155,27 @@ export class Workshop {
         this.auto = false;
         this.checking = false;
         t.clear();
+        if (r.blocks && r.stage === 'play') {
+            const revision = this.revision;
+            const offer = !this.pause && !r.pending && r.canRescue() && this.hooks.eligible();
+            const ready = offer && this.reward.ready();
+            this.checking = offer && !ready;
+            const screen = new BlockView(t, r.blocks, r.level, this.lang, {
+                save: this.hooks.save,
+                allowed: () => revision === this.revision && !this.pause && !r.pending,
+                pause: () => {
+                    this.pause = true;
+                    this.draw();
+                },
+                retry: () => this.restart(),
+                request: () => this.requestVideo(),
+                finish: () => this.draw(),
+            });
+            screen.draw(ready, !!r.pending, this.rewarded);
+            this.rewarded = false;
+            if (this.pause) this.dialog(true);
+            return;
+        }
         t.sprite('cream', 375, 667, 2600, 2600);
         if (!r.board.tubes) {
             t.sprite('stripes', 375, -340, 750, 652);
@@ -150,7 +210,7 @@ export class Workshop {
         const total = r.level.rounds.reduce((n, item) => n + count(item), 0);
         const left =
             count(r.board) + r.level.rounds.slice(r.part + 1).reduce((n, item) => n + count(item), 0);
-        const w = (301 * (total - left)) / total;
+        const w = r.blocks ? 301 : (301 * (total - left)) / total;
         t.sprite('progress_track', 375, 132, 316, 27, 'FFEBCF', t.root, 120);
         if (w) t.sprite('progress_fill', 225 + w / 2, 131, w, 21);
         if (r.stage === 'play') {
@@ -377,7 +437,7 @@ export class Workshop {
                 r.recover();
                 this.hooks.save();
             }
-            this.hint = r.advice.best;
+            if (!r.blocks) this.hint = r.advice.best;
             this.draw();
         });
     }
@@ -449,9 +509,7 @@ export class Workshop {
             this.refresh();
         });
         t.button('Retry', this.txt('retry'), 375, 680, 493, 110, aqua, () => {
-            r.retryPart();
-            this.pause = false;
-            this.refresh();
+            this.restart();
         });
         t.button('Home', this.txt('home'), 375, 818, 493, 110, 'FFD788', this.hooks.home);
         if (!paused)

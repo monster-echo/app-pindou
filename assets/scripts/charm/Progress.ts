@@ -30,6 +30,7 @@ export class Progress {
         gold: false,
     };
     warning = false;
+    private key: string;
     private good = '';
     constructor(
         private levels: Level[],
@@ -37,7 +38,8 @@ export class Progress {
         lang = 0,
     ) {
         this.profile.lang = lang;
-        for (const name of [SAVE, SAVE + '.backup']) {
+        this.key = levels[0]?.blocks !== undefined ? 'pindou.blocks.07' : SAVE;
+        for (const name of [this.key, this.key + '.backup']) {
             try {
                 const raw = storage.getItem(name);
                 if (!raw) continue;
@@ -111,8 +113,8 @@ export class Progress {
         try {
             const data = JSON.stringify(this.profile);
             if (this.good === data) return;
-            if (this.good) this.storage.setItem(SAVE + '.backup', this.good);
-            this.storage.setItem(SAVE, data);
+            if (this.good) this.storage.setItem(this.key + '.backup', this.good);
+            this.storage.setItem(this.key, data);
             this.good = data;
         } catch {
             this.warning = true;

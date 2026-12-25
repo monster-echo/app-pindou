@@ -28,6 +28,7 @@ export class Table {
     frames: Record<string, SpriteFrame> = {};
     root: Node;
     symbols = false;
+    extraHeight = 0;
     constructor(
         parent: Node,
         image: ImageAsset,
@@ -35,6 +36,9 @@ export class Table {
         public fx: Feedback,
     ) {
         this.root = this.node('Charm', 375, 667, 750, 1334, parent);
+        this.addAtlas(image,atlas);
+    }
+    addAtlas(image: ImageAsset, atlas: Frames) {
         const texture = SpriteFrame.createWithImage(image).texture;
         for (const id of Object.keys(atlas)) {
             const [x, y, w, h, border] = atlas[id],

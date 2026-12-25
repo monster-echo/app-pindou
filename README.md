@@ -1,12 +1,16 @@
 # 趣味拼豆工坊 · Pindou
 
-Pindou 是用 Cocos Creator 3.8.6 制作的拼豆解谜游戏。当前试玩版包含 20 件新挂件和关卡编辑器。见[玩法、构建与验证记录](docs/CharmArcade-v2/README.md)。下文保留原有发布流程和历史记录，本次重写未上传商店。
+Pindou 是用 Cocos Creator 3.8.6 制作的拼豆解谜游戏。当前试玩版提供五关方块消除。拖动豆块补满行或列，收集拼豆完成挂件。死局时可选择看视频换一组能放下的豆块，保留棋盘和挂件进度。
+
+## 07 · 方块消除
+
+见[实机截图、复活规则和测试步骤](docs/BeadBlocks-v1/README.md)。用 Cocos Creator 3.8.6 打开项目并执行 `npm ci`，再依次执行 `npm run atlas`、`npm run build:web`、`npm run preview:blocks`。打开 http://127.0.0.1:7847/ 试玩。Web 版没有广告，复活流程在 `npm run test:blocks` 中用隔离的测试回调验证。
 
 ## 06 · 玻璃管试玩分支
 
 [四关试玩与回归记录](docs/CharmArcade-v4/README.md) · [分瓶题数据](tools/charm/tubes/levels.json)
 
-首次检出先用 Cocos Creator 3.8.6 打开项目，等编辑器生成 temp/tsconfig.cocos.json，执行 npm ci。用 npm run build:tubes 构建独立试玩，再运行 npm run preview:tubes，打开 http://127.0.0.1:7846/ 。服务启动后可在另一终端运行 npm run test:tubes（需 Playwright Chromium）。常规构建仍使用 05 版关卡。
+玻璃管版保存在 `codex/pindou-glass-tubes`。更早的 20 件挂件及关卡编辑器见[历史版本说明](docs/CharmArcade-v2/README.md)。
 
 ## 发布
 

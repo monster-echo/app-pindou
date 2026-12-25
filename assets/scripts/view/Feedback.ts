@@ -8,6 +8,7 @@ const levels = {
     land2: 0.56,
     land3: 0.54,
     clink: 0.39,
+    scatter: 0.53,
     undo: 0.35,
     steam: 0.19,
     peel: 0.31,

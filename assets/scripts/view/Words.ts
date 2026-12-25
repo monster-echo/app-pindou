@@ -1,5 +1,20 @@
 const words = {
-    sortTube: ['Collect 4 of one color to fill the board', '移开顶豆，凑齐同色 4 颗自动上板', '同じ色を4個そろえてボードへ', '같은 색 4개를 모으면 판에 채워져요'],
+    out: ['No moves left', '无处可放', '置ける場所がありません', '놓을 곳이 없어요'],
+    startOver: ['Restart', '重新开始', '最初から', '다시 시작'],
+    keep: [
+        'Keep the board. Get new pieces.',
+        '保留棋盘和进度，换一组豆块',
+        '盤面を保ってピースを交換',
+        '보드를 유지하고 새 조각 받기',
+    ],
+    revive: ['Watch ad to revive', '看视频复活', '広告を見て復活', '광고 보고 부활'],
+    collection: ['Bag charms', '背包挂件', 'バッグチャーム', '가방 참'],
+    sortTube: [
+        'Collect 4 of one color to fill the board',
+        '移开顶豆，凑齐同色 4 颗自动上板',
+        '同じ色を4個そろえてボードへ',
+        '같은 색 4개를 모으면 판에 채워져요',
+    ],
     play: ['Play', '开始', 'プレイ', '시작'],
     resume: ['Resume', '继续', 'つづき', '계속'],
     album: ['Album', '图鉴', 'アルバム', '앨범'],

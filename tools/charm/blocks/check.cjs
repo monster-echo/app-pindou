@@ -1,0 +1,136 @@
+const assert = require('node:assert/strict');
+const { Run } = require('../../../.tmp/rules/Run');
+const { Blocks, shapes, fits } = require('../../../.tmp/rules/Blocks');
+const { Progress } = require('../../../.tmp/rules/Progress');
+const levels = require('../../../assets/resources/levels/blocks.json');
+const { pattern } = require('../../../.tmp/rules/Pattern');
+const empty = '.'.repeat(64);
+assert(!fits(empty, 3, 6));
+assert(!fits(empty, 4, 56));
+assert(!fits(empty, 7, -1));
+assert(fits(empty, 7, 54));
+assert(fits(empty, 0, 63));
+const legal = (b) =>
+    b.state.hand.flatMap((p, slot) =>
+        !p
+            ? []
+            : Array.from({ length: 64 }, (_, at) => ({ slot, at, move: b.plan(slot, at) })).filter(
+                  (x) => x.move,
+              ),
+    );
+function play(index, seed) {
+    const l = levels[index],
+        b = new Blocks(index, pattern(l).length, undefined, seed);
+    assert.equal(b.state.grid.length, 64);
+    const before = JSON.stringify(b.state);
+    assert.equal(b.drop(1, 0), null);
+    assert.equal(JSON.stringify(b.state), before);
+    const m = b.drop(b.hint.slot, b.hint.at);
+    assert.equal(m.lines, [1, 1, 2, 2, 3][index]);
+    assert.equal(m.removed.length, [8, 8, 16, 15, 24][index]);
+    assert.equal(m.gain, [40, 40, 100, 100, 180][index]);
+    assert.equal(b.state.hand[b.hint.slot], null);
+    if (index === 0) assert.equal(m.board.slice(32, 40), '........');
+    for (let i = 0; i < 160 && !b.complete && !b.stuck; i++) {
+        const possible = legal(b);
+        const score = ({ move: m }) => {
+            let edges = 0;
+            for (const c of m.placed)
+                for (const d of [-8, -1, 1, 8])
+                    if (b.state.grid[c + d] !== '.' || (d === 1 && c % 8 === 7) || (d === -1 && c % 8 === 0))
+                        edges++;
+            return m.gain * 100 + edges + 2 * m.placed.length;
+        };
+        const a = possible.reduce((a, x) => (score(x) > score(a) ? x : a));
+        const occupied = b.state.grid.replaceAll('.', '').length;
+        const match = b.drop(a.slot, a.at);
+        assert.equal(b.state.grid, match.board);
+        assert.equal(b.state.grid.length, 64);
+        assert.equal(
+            b.state.grid.replaceAll('.', '').length,
+            occupied + match.placed.length - match.removed.length,
+        );
+        assert(b.state.filled <= b.goal);
+    }
+    return b;
+}
+for (const l of levels) {
+    const wins = [];
+    for (let seed = 0; seed < 24; seed++) {
+        const b = play(l.blocks, seed);
+        if (b.complete) wins.push(b.state.moves);
+        else if (b.stuck) {
+            const old = b.state.grid;
+            assert(b.revive());
+            assert(!b.stuck);
+            assert.equal(b.state.grid, old);
+            assert(!b.revive());
+        }
+    }
+    assert(wins.length > 0, l.name);
+    console.log(
+        l.name,
+        'no video, greedy clears',
+        wins.length + '/24',
+        'moves',
+        Math.min(...wins),
+        Math.max(...wins),
+    );
+}
+const bad = { shape: 5, color: 'T' };
+const dead = {
+    grid: 'R.T.P.Y..T.Y.P.R'.repeat(4),
+    filled: 280,
+    hand: [null, bad, bad],
+    moves: 22,
+    seed: 123,
+    revived: false,
+};
+const snapshot = { blocks: dead, heat: [], peel: 0, turns: [] };
+const level = levels[0];
+const run = new Run(level, snapshot);
+assert(run.blocks.stuck);
+assert(!run.beginRescue(1, 'test-1234'));
+assert(run.beginRescue(0, 'test-1234'));
+assert(!run.beginRescue(0, 'test-5678'));
+assert(!run.settleRescue('wrong-token', true));
+assert(!run.settleRescue('test-1234', false));
+assert.deepEqual(run.save(), snapshot);
+assert(run.beginRescue(0, 'test-2345'));
+const restored = new Run(level, run.save());
+assert(restored.settleRescue('test-2345', true));
+assert(!restored.settleRescue('test-2345', true));
+assert.equal(restored.blocks.state.filled, 280);
+assert.equal(restored.blocks.state.grid, dead.grid);
+assert(!restored.blocks.stuck);
+assert(restored.blocks.state.hand.every((p) => p && shapes[p.shape].length === 1));
+const once = new Run(level, { ...snapshot, blocks: { ...dead, revived: true } });
+assert(!once.canRescue());
+const almost = {
+    ...dead,
+    grid: 'RTPOYRT.'.concat(
+        'T.P.R.Y.',
+        '.T.P.R.Y',
+        'T.P.R.Y.',
+        '.T.P.R.Y',
+        'T.P.R.Y.',
+        '.T.P.R.Y',
+        'T.P.R.Y.',
+    ),
+};
+const near = new Blocks(0, 869, almost);
+assert(near.stuck && near.revive() && near.plan(0, 7).lines === 1);
+restored.retryPart();
+assert(!restored.blocks.state.revived && !restored.blocks.state.moves);
+assert.throws(() => new Run(level, { ...snapshot, blocks: { ...dead, grid: 'T'.repeat(64) } }));
+const data = new Map(),
+    storage = { getItem: (k) => data.get(k), setItem: (k, v) => data.set(k, v) };
+let profile = new Progress(levels, storage);
+assert.throws(() => profile.open(1));
+const first = profile.open(0);
+first.blocks.drop(0, 35);
+profile.record(0, first);
+profile = new Progress(levels, storage);
+assert.deepEqual(profile.open(0).save(), first.save());
+assert(!data.has('pindou.charm.02'));
+console.log('Openers, crossings, invalid moves, draft restore and revive invariants passed');

@@ -6,6 +6,7 @@ const files = [
     'take',
     'tap',
     'clink',
+    'scatter',
     'land1',
     'land2',
     'land3',

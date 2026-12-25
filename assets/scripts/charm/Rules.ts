@@ -6,6 +6,7 @@ export interface Round {
     slots: number;
 }
 export interface Level {
+    blocks?: number;
     name: string;
     rounds: Round[];
     art: string[];

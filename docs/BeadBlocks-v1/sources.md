@@ -1,5 +1,7 @@
 # 07B 出图记录
 
+07B 为历史设计。07C 已确认保留棋盘并换牌复活，视频按钮改为“看视频复活”。最新行为与截图见[试玩记录](README.md)。
+
 [Flow 项目](https://flow.google.com/u/1/project/c888f57f-ecc2-4a40-b594-1bc06bc8e0c2) · [失败页原稿](https://flow.google.com/u/1/project/c888f57f-ecc2-4a40-b594-1bc06bc8e0c2/edit/2bd4e7ba-b179-4c66-818e-8709fc3c4bcb)
 
 创作顺序为已确认的[小熊猫挂件](../CharmArcade-v4/09-panda.jpg)、ImageGen 构图参考、Flow Ultra 项目内 Nano Banana 3 的玩法图与反馈帧、无撤销修订。另使用现有[猫](../CharmArcade-v4/01-cat.jpg)、[熊](../CharmArcade-v4/02-bear.jpg)、[兔](../CharmArcade-v4/03-bunny.jpg)参考图。初稿仅供构图，旧弹窗不再参与验收。审稿页九张均为 Flow 原始 2K JPEG 直出，1530 × 2720，未放大。确认范围只到先前挂件方向。以下为原图下载标识与提示记录，原始生成历史见项目。
